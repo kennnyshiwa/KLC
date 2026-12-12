@@ -10,8 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:generate": "prisma generate",
-    "test": "node --test"
+    "db:generate": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.12.0",

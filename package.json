@@ -7,7 +7,6 @@
     "build": "tsc && vite build",
     "check:favicons": "node scripts/check-favicons.mjs",
     "preview": "vite preview",
-    "test": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:prod": "PLAYWRIGHT_BASE_URL=https://keyboard-layout-creator.com playwright test --grep @readonly",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
@@ -25,9 +24,6 @@
   "description": "A modern keyboard layout editor for designing and visualizing custom keyboard layouts",
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@testing-library/jest-dom": "^6.8.0",
-    "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.1",
     "@types/file-saver": "^2.0.7",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
@@ -39,11 +35,9 @@
     "eslint": "^9.31.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "jsdom": "^26.1.0",
     "pg": "^8.23.1",
     "typescript": "^5.8.3",
-    "vite": "^7.3.8",
-    "vitest": "^4.1.12"
+    "vite": "^7.3.8"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
