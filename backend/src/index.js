@@ -69,14 +69,20 @@ app.use(cors({
 
 app.use(express.json());
 
-// Session configuration
+// Session configuration (no built-in fallback secret: refuse to start without one)
+const sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  console.error('SESSION_SECRET must be set');
+  process.exit(1);
+}
+
 const sessionConfig = {
   store: new pgSession({
     pool: pgPool,
     tableName: 'Session',
     createTableIfMissing: true
   }),
-  secret: process.env.SESSION_SECRET || 'your-secret-key',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false, // Don't save empty sessions for public endpoints
   name: 'kle.sid', // Custom session cookie name
