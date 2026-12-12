@@ -22,24 +22,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: kle2
-          POSTGRES_PASSWORD: kle2
-          POSTGRES_DB: kle2_e2e
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U kle2"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-    env:
-      E2E_DATABASE_URL: postgresql://kle2:kle2@127.0.0.1:5432/kle2_e2e
-      E2E_SESSION_SECRET: e2e-only-session-secret
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -52,6 +34,21 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             backend/package-lock.json
+
+      - name: Start throwaway Postgres with per-run credentials
+        run: |
+          db_password="$(openssl rand -hex 24)"
+          session_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$session_secret"
+          docker run -d --name e2e-postgres -e POSTGRES_USER=klc_e2e -e POSTGRES_DB=klc_e2e -e POSTGRES_PASSWORD="$db_password" -p 127.0.0.1:5432:5432 postgres:16-alpine
+          for attempt in $(seq 1 30); do
+            docker exec e2e-postgres pg_isready -h 127.0.0.1 -U klc_e2e -d klc_e2e && break
+            sleep 2
+          done
+          docker exec e2e-postgres pg_isready -h 127.0.0.1 -U klc_e2e -d klc_e2e
+          echo "E2E_DATABASE_URL=postgresql://klc_e2e:$db_password@127.0.0.1:5432/klc_e2e" >> "$GITHUB_ENV"
+          echo "E2E_SESSION_SECRET=$session_secret" >> "$GITHUB_ENV"
 
       - name: Install frontend dependencies
         run: npm ci

@@ -4,7 +4,11 @@ import pg from 'pg';
 // Test-database helpers. Only used when E2E_DATABASE_URL points at a throwaway database;
 // nothing here is part of the app or reachable from the production build.
 
-export const sessionSecret = () => process.env.E2E_SESSION_SECRET ?? 'e2e-only-session-secret';
+export const sessionSecret = () => {
+  const value = process.env.E2E_SESSION_SECRET;
+  if (!value) throw new Error('E2E_SESSION_SECRET is not set (playwright.config.ts generates one per run)');
+  return value;
+};
 
 export async function withDb<T>(fn: (client: pg.Client) => Promise<T>): Promise<T> {
   const url = process.env.E2E_DATABASE_URL;
