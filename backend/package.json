@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.12.0",
-    "axios": "^1.21.0",
+    "axios": "^1.22.0",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
