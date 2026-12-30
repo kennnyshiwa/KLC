@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { FileDown, Image, FileText } from 'lucide-react';
+import { FileDown, Image, FileText, Layers } from 'lucide-react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { exportAsPNG, exportAsSVG } from '../utils/exportUtils';
 import type { KeyboardCanvasStage } from './KeyboardCanvasUltraFast';
+import PlateGeneratorModal from './PlateGeneratorModal';
 
 interface ExportMenuProps {
   getStage: () => KeyboardCanvasStage | null;
@@ -10,6 +11,7 @@ interface ExportMenuProps {
 
 const ExportMenu: React.FC<ExportMenuProps> = ({ getStage }) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [showPlateModal, setShowPlateModal] = useState(false);
   const keyboard = useKeyboardStore((state) => state.keyboard);
   
   const handleExportPNG = () => {
@@ -25,6 +27,11 @@ const ExportMenu: React.FC<ExportMenuProps> = ({ getStage }) => {
     if (stage) {
       exportAsSVG(stage, keyboard);
     }
+    setShowMenu(false);
+  };
+
+  const handleOpenPlate = () => {
+    setShowPlateModal(true);
     setShowMenu(false);
   };
   
@@ -48,8 +55,17 @@ const ExportMenu: React.FC<ExportMenuProps> = ({ getStage }) => {
             <FileText size={16} />
             <span>Export as SVG</span>
           </button>
+          <button onClick={handleOpenPlate} className="export-menu-item" data-testid="export-menu-plate-btn">
+            <Layers size={16} />
+            <span>Generate Plate (SVG / DXF)...</span>
+          </button>
         </div>
       )}
+
+      <PlateGeneratorModal
+        isOpen={showPlateModal}
+        onClose={() => setShowPlateModal(false)}
+      />
     </div>
   );
 };

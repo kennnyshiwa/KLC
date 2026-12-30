@@ -8,6 +8,8 @@ import { presetLayouts } from '../constants/presetLayouts';
 import RawDataModal from './RawDataModal';
 import SaveLayoutModal from './SaveLayoutModal';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
+import PlateGeneratorModal from './PlateGeneratorModal';
+import PhotoImportModal from './PhotoImportModal';
 import { exportToKLE2String, importFromKLE2String } from '../utils/kle2Serializer';
 import { importOriginalKLEFile } from '../utils/originalKLEParser';
 import { exportToKLEString } from '../utils/kleExporter';
@@ -23,6 +25,8 @@ const MenuBar: React.FC = () => {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSaveAsModal, setShowSaveAsModal] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [showPlateModal, setShowPlateModal] = useState(false);
+  const [showPhotoImportModal, setShowPhotoImportModal] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   
   const keyboard = useKeyboardStore((state) => state.keyboard);
@@ -290,6 +294,13 @@ const MenuBar: React.FC = () => {
             <button className="menu-dropdown-item" onClick={() => { handleExportJSON(); }}>
               Export KLC
             </button>
+            <div className="menu-divider" />
+            <button className="menu-dropdown-item" data-testid="file-menu-plate-btn" onClick={() => { setShowPlateModal(true); setActiveMenu(null); }}>
+              Generate Plate (SVG / DXF)...
+            </button>
+            <button className="menu-dropdown-item" data-testid="file-menu-photo-import-btn" onClick={() => { setShowPhotoImportModal(true); setActiveMenu(null); }}>
+              Import from Photo (Experimental)...
+            </button>
             {user && (
               <>
                 <div className="menu-divider" />
@@ -403,6 +414,16 @@ const MenuBar: React.FC = () => {
       <KeyboardShortcutsModal
         isOpen={showShortcutsModal}
         onClose={() => setShowShortcutsModal(false)}
+      />
+
+      <PlateGeneratorModal
+        isOpen={showPlateModal}
+        onClose={() => setShowPlateModal(false)}
+      />
+
+      <PhotoImportModal
+        isOpen={showPhotoImportModal}
+        onClose={() => setShowPhotoImportModal(false)}
       />
     </>
   );
