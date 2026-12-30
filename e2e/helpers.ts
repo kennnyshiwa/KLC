@@ -31,8 +31,16 @@ export function acceptDialogs(page: Page) {
   page.on('dialog', (dialog) => dialog.accept().catch(() => undefined));
 }
 
+export async function suppressOnboarding(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('klc:tour-seen:v1', '1');
+    window.localStorage.setItem('klc:whats-new-seen:v1', '1');
+  });
+}
+
 export async function openEditor(page: Page) {
   acceptDialogs(page);
+  await suppressOnboarding(page);
   await page.goto('/');
   await expect(page.locator('.app-header h1')).toHaveText('KLC');
   await expect(page.locator('.canvas-container canvas').first()).toBeVisible();

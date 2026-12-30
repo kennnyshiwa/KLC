@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { getGroupedShortcuts } from '../utils/shortcuts';
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
@@ -7,61 +8,47 @@ interface KeyboardShortcutsModalProps {
 }
 
 const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ isOpen, onClose }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const shortcuts = [
-    { category: 'Selection', items: [
-      { keys: 'Click', description: 'Select key' },
-      { keys: 'Ctrl/Cmd + Click', description: 'Add/remove key from selection' },
-      { keys: 'Shift + Click', description: 'Select range of keys' },
-      { keys: 'Drag', description: 'Box select multiple keys' },
-      { keys: 'Ctrl/Cmd + Drag', description: 'Box select and add to selection' },
-      { keys: 'Ctrl/Cmd + A', description: 'Select all keys' },
-      { keys: 'Escape', description: 'Clear selection' },
-    ]},
-    { category: 'Movement & Manipulation', items: [
-      { keys: 'Arrow Keys', description: 'Move selected keys (0.25u)' },
-      { keys: 'Shift + Arrow Keys', description: 'Move selected keys (1u)' },
-      { keys: 'Alt + Arrow Keys', description: 'Move selected keys (0.125u - fine control)' },
-      { keys: 'Drag Selected Keys', description: 'Move keys with mouse' },
-      { keys: 'Alt + Drag', description: 'Duplicate and drag keys' },
-    ]},
-    { category: 'Resize', items: [
-      { keys: 'Ctrl/Cmd + Arrow Keys', description: 'Resize selected keys (0.25u)' },
-      { keys: 'Ctrl/Cmd + Shift + Arrow Keys', description: 'Resize selected keys (0.5u)' },
-      { keys: 'Ctrl/Cmd + ↑/↓', description: 'Increase/decrease height' },
-      { keys: 'Ctrl/Cmd + ←/→', description: 'Decrease/increase width' },
-    ]},
-    { category: 'Edit', items: [
-      { keys: 'Ctrl/Cmd + C', description: 'Copy selected keys' },
-      { keys: 'Ctrl/Cmd + V', description: 'Paste keys' },
-      { keys: 'Ctrl/Cmd + D', description: 'Duplicate selected keys below' },
-      { keys: 'Delete/Backspace', description: 'Delete selected keys' },
-      { keys: 'Ctrl/Cmd + Z', description: 'Undo' },
-      { keys: 'Ctrl/Cmd + Y', description: 'Redo' },
-      { keys: 'Ctrl/Cmd + Shift + Z', description: 'Redo (alternative)' },
-    ]},
-  ];
+  const shortcuts = getGroupedShortcuts();
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content shortcuts-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay" onClick={onClose} data-testid="shortcuts-modal-overlay">
+      <div
+        className="modal-content shortcuts-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard Shortcuts"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <h2>Keyboard Shortcuts</h2>
-          <button className="modal-close" onClick={onClose}>
+          <button className="modal-close" onClick={onClose} aria-label="Close shortcuts">
             <X size={20} />
           </button>
         </div>
-        
+
         <div className="modal-body">
           <div className="shortcuts-grid">
             {shortcuts.map((section) => (
               <div key={section.category} className="shortcuts-section">
                 <h3>{section.category}</h3>
                 <div className="shortcuts-list">
-                  {section.items.map((shortcut, index) => (
-                    <div key={index} className="shortcut-item">
-                      <span className="shortcut-keys">{shortcut.keys}</span>
+                  {section.items.map((shortcut) => (
+                    <div key={shortcut.id} className="shortcut-item">
+                      <span className="shortcut-keys">{shortcut.formattedKeys}</span>
                       <span className="shortcut-description">{shortcut.description}</span>
                     </div>
                   ))}

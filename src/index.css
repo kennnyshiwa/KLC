@@ -3810,3 +3810,426 @@ html.dark-mode body {
 .dark-mode .btn-link {
   color: #60a5fa;
 }
+
+/* Header Help button */
+.header-help-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.header-help-button:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Guided Tour (ported from KeyAtlas) */
+.klc-tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+}
+
+.klc-tour-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.klc-tour-spotlight {
+  position: absolute;
+  border-radius: 8px;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  outline: 2px solid #3498db;
+}
+
+.klc-tour-card {
+  position: absolute;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+}
+
+.klc-tour-card-mobile {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: auto;
+  max-width: none;
+}
+
+.klc-tour-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.klc-tour-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.klc-tour-close {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 4px;
+  margin: -4px -4px 0 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.klc-tour-close:hover {
+  color: #111827;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.klc-tour-body {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+.klc-tour-footer {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.klc-tour-progress {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.klc-tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.klc-tour-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.klc-tour-btn-ghost {
+  background: transparent;
+  color: #4b5563;
+}
+
+.klc-tour-btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.klc-tour-btn-outline {
+  background: #ffffff;
+  color: #1f2937;
+  border-color: #d1d5db;
+}
+
+.klc-tour-btn-outline:hover {
+  background: #f9fafb;
+}
+
+.klc-tour-btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.klc-tour-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* What's New one-time banner */
+.klc-whats-new {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  z-index: 4000;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+.klc-whats-new-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.klc-whats-new-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #2563eb;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.klc-whats-new-close {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 4px;
+  display: inline-flex;
+}
+
+.klc-whats-new-text {
+  margin: 0 0 10px;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: #374151;
+}
+
+.klc-whats-new-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.klc-whats-new-btn {
+  padding: 5px 9px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.klc-whats-new-btn:hover {
+  background: #f3f4f6;
+}
+
+.klc-whats-new-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.klc-whats-new-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* Empty canvas quick-start hint */
+.klc-empty-canvas-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100% - 32px));
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px 22px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  z-index: 20;
+}
+
+.klc-empty-canvas-hint h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: #1f2937;
+}
+
+.klc-empty-canvas-hint p {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  color: #4b5563;
+  line-height: 1.45;
+}
+
+.klc-empty-canvas-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.klc-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.klc-empty-btn:hover {
+  background: #f3f4f6;
+}
+
+.klc-empty-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.klc-empty-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* First-select contextual tip */
+.klc-hint-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.klc-hint-dismiss {
+  background: transparent;
+  border: none;
+  color: #3b82f6;
+  cursor: pointer;
+  padding: 2px;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+/* Color palette target toggle (touch-friendly) */
+.color-target-toggle {
+  display: inline-flex;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+
+.color-target-toggle button {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  border: none;
+  background: #ffffff;
+  color: #374151;
+  cursor: pointer;
+}
+
+.color-target-toggle button.active {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+/* Dark mode overrides for Tour, What's New & Hints */
+.dark-mode .klc-tour-card,
+.dark-mode .klc-whats-new,
+.dark-mode .klc-empty-canvas-hint {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+
+.dark-mode .klc-tour-body,
+.dark-mode .klc-whats-new-text,
+.dark-mode .klc-empty-canvas-hint p {
+  color: #d1d5db;
+}
+
+.dark-mode .klc-empty-canvas-hint h3 {
+  color: #f9fafb;
+}
+
+.dark-mode .klc-tour-close,
+.dark-mode .klc-tour-progress,
+.dark-mode .klc-tour-btn-ghost,
+.dark-mode .klc-whats-new-close {
+  color: #9ca3af;
+}
+
+.dark-mode .klc-tour-close:hover,
+.dark-mode .klc-tour-btn-ghost:hover {
+  color: #f9fafb;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dark-mode .klc-tour-btn-outline,
+.dark-mode .klc-whats-new-btn,
+.dark-mode .klc-empty-btn,
+.dark-mode .color-target-toggle button {
+  background: #111827;
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+
+.dark-mode .color-target-toggle {
+  border-color: #4b5563;
+}
+
+.dark-mode .color-target-toggle button.active,
+.dark-mode .klc-whats-new-btn-primary,
+.dark-mode .klc-empty-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.dark-mode .klc-hint-banner {
+  background: #1e3a5f;
+  border-color: #2563eb;
+  color: #dbeafe;
+}
+
+.dark-mode .klc-hint-dismiss {
+  color: #93c5fd;
+}

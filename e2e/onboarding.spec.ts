@@ -1,0 +1,124 @@
+import { expect, test } from '@playwright/test';
+import { acceptDialogs, newLayout, openEditor, storedKeys } from './helpers';
+
+test.describe('onboarding, hints and shortcuts @readonly', () => {
+  test('auto-starts guided tour on first visit, blocks editor keys, restores layout, persists seen state, and replays from Help', async ({ page }) => {
+    acceptDialogs(page);
+    await page.goto('/');
+    await expect(page.locator('.app-header h1')).toHaveText('KLC');
+    await expect(page.locator('.canvas-container canvas').first()).toBeVisible();
+
+    const keysBefore = await storedKeys(page);
+    expect(keysBefore.length).toBeGreaterThan(30);
+
+    // First-visit welcome dialog appears automatically
+    const tour = page.getByTestId('klc-tour-dialog');
+    await expect(tour).toBeVisible();
+    await expect(tour).toContainText('Welcome to KLC');
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('1 /');
+
+    // Step forward through the tour; arrow keys advance the tour and do NOT move keys
+    await tour.getByRole('button', { name: 'Take a 1-minute tour' }).click();
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('2 /');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('3 /');
+
+    // Advance to a step that selects a key, then press Delete — must NOT delete keys
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('5 /');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('4 /');
+
+    // Skip with Escape
+    await page.keyboard.press('Escape');
+    await expect(tour).toHaveCount(0);
+
+    // Layout keys are completely untouched
+    const keysAfter = await storedKeys(page);
+    expect(keysAfter).toEqual(keysBefore);
+
+    // Seen state persists across reload
+    await page.reload();
+    await expect(page.locator('.canvas-container canvas').first()).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(tour).toHaveCount(0);
+
+    // What's New banner appears once after tour is seen, and can be dismissed
+    const whatsNew = page.getByTestId('whats-new-banner');
+    await expect(whatsNew).toBeVisible();
+    await whatsNew.getByRole('button', { name: "Dismiss what's new" }).click();
+    await expect(whatsNew).toHaveCount(0);
+
+    // Replay from Help -> Take the Tour
+    await page.locator('.menu-bar .menu-item', { hasText: 'Help' }).click();
+    await page.getByTestId('help-take-tour-btn').click();
+    await expect(tour).toBeVisible();
+    await expect(page.getByTestId('klc-tour-progress')).toContainText('1 /');
+
+    // Walk to the end and finish
+    const total = parseInt((await page.getByTestId('klc-tour-progress').innerText()).split('/')[1].trim(), 10);
+    for (let i = 1; i < total; i++) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await tour.getByRole('button', { name: 'Done' }).click();
+    await expect(tour).toHaveCount(0);
+  });
+
+  test('? opens keyboard shortcuts, empty layout shows quick-start hints, and Help resets hints', async ({ page }) => {
+    await openEditor(page);
+
+    // Presets list puts standard layouts first, not Icon Test
+    await page.locator('.menu-bar .menu-item', { hasText: 'Presets' }).click();
+    const firstPreset = (await page.locator('.menu-dropdown .menu-dropdown-item').first().innerText()).trim();
+    expect(firstPreset).not.toBe('Icon Test');
+    await page.locator('.app-header h1').click();
+
+    // Pressing "?" opens Keyboard Shortcuts modal
+    await page.keyboard.press('?');
+    const shortcutsOverlay = page.getByTestId('shortcuts-modal-overlay');
+    await expect(shortcutsOverlay).toBeVisible();
+    await expect(shortcutsOverlay).toContainText('Open keyboard shortcuts');
+    await page.keyboard.press('Escape');
+    await expect(shortcutsOverlay).toHaveCount(0);
+
+    // First-select hint appears when selecting a key and can be dismissed & reset
+    await page.getByTitle('Select All (Ctrl+A)').click();
+    const firstSelectHint = page.getByTestId('first-select-hint');
+    await expect(firstSelectHint).toBeVisible();
+    await firstSelectHint.getByRole('button', { name: 'Dismiss tip' }).click();
+    await expect(firstSelectHint).toHaveCount(0);
+
+    // Reset tips from Help brings it back
+    await page.locator('.menu-bar .menu-item', { hasText: 'Help' }).click();
+    await page.getByTestId('help-reset-hints-btn').click();
+    await expect(firstSelectHint).toBeVisible();
+
+    // Empty layout displays quick-start hint overlay
+    await newLayout(page);
+    const emptyHint = page.getByTestId('empty-layout-hint');
+    await expect(emptyHint).toBeVisible();
+    await emptyHint.getByRole('button', { name: 'Paste KLE Data' }).click();
+    await expect(page.locator('.raw-data-modal')).toBeVisible();
+    await page.locator('.raw-data-modal').getByRole('button', { name: 'Cancel', exact: true }).click();
+  });
+
+  test('tour works in dark mode and at phone width (390px)', async ({ page }) => {
+    acceptDialogs(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem('darkMode', 'true');
+    });
+    await page.goto('/');
+    const tour = page.getByTestId('klc-tour-dialog');
+    await expect(tour).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(/dark-mode/);
+    const cardBox = await tour.locator('.klc-tour-card').boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect((cardBox?.x ?? 0) + (cardBox?.width ?? 0)).toBeLessThanOrEqual(390);
+    await tour.getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(tour).toHaveCount(0);
+  });
+});

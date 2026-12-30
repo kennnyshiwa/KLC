@@ -93,6 +93,16 @@ const AddKeyMenu: React.FC = () => {
   const updateKeys = useKeyboardStore((state) => state.updateKeys);
 
   useEffect(() => {
+    const handler = (e: Event) => {
+      if ((e as CustomEvent).detail?.action === 'open-add-key') {
+        setIsOpen(true);
+      }
+    };
+    window.addEventListener('klc:editor-action', handler);
+    return () => window.removeEventListener('klc:editor-action', handler);
+  }, []);
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsOpen(false);
@@ -252,7 +262,7 @@ const AddKeyMenu: React.FC = () => {
   };
 
   return (
-    <div className="add-key-menu-container" ref={menuRef}>
+    <div className="add-key-menu-container" ref={menuRef} data-tour="add-key">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="toolbar-btn"

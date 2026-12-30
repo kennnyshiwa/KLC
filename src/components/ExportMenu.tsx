@@ -36,7 +36,7 @@ const ExportMenu: React.FC<ExportMenuProps> = ({ getStage }) => {
   };
   
   return (
-    <div className="export-menu-container">
+    <div className="export-menu-container" data-tour="export-menu">
       <button 
         className="toolbar-btn"
         onClick={() => setShowMenu(!showMenu)}

@@ -17,6 +17,7 @@ import { exportToVialString } from '../utils/vialExporter';
 import { importFromVialString } from '../utils/vialImporter';
 import { initializeFonts } from '../utils/fontManager';
 import { saveAs } from 'file-saver';
+import { resetAllHints, startTour } from './tour/tourStorage';
 
 const MenuBar: React.FC = () => {
   const navigate = useNavigate();
@@ -41,6 +42,20 @@ const MenuBar: React.FC = () => {
   const editorSettings = useKeyboardStore((state) => state.editorSettings);
   
   const { user } = useAuth();
+
+  // Respond to global editor actions (shortcuts, empty-state hints, What's New)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const action = (e as CustomEvent).detail?.action as string | undefined;
+      if (action === 'open-shortcuts') setShowShortcutsModal(true);
+      else if (action === 'open-plate') setShowPlateModal(true);
+      else if (action === 'open-photo-import') setShowPhotoImportModal(true);
+      else if (action === 'open-raw-data') setShowRawDataModal(true);
+      else if (action === 'open-presets') setActiveMenu('presets');
+    };
+    window.addEventListener('klc:editor-action', handler);
+    return () => window.removeEventListener('klc:editor-action', handler);
+  }, []);
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -255,7 +270,7 @@ const MenuBar: React.FC = () => {
   return (
     <>
       <div className="menu-bar" ref={menuRef}>
-      <div className="menu-item" onClick={() => setActiveMenu(activeMenu === 'file' ? null : 'file')}>
+      <div className="menu-item" data-tour="file-menu" onClick={() => setActiveMenu(activeMenu === 'file' ? null : 'file')}>
         <span>File</span>
         <ChevronDown size={14} />
         {activeMenu === 'file' && (
@@ -313,7 +328,7 @@ const MenuBar: React.FC = () => {
         )}
       </div>
 
-      <div className="menu-item" onClick={() => setActiveMenu(activeMenu === 'presets' ? null : 'presets')}>
+      <div className="menu-item" data-tour="presets-menu" onClick={() => setActiveMenu(activeMenu === 'presets' ? null : 'presets')}>
         <span>Presets</span>
         <ChevronDown size={14} />
         {activeMenu === 'presets' && (
@@ -376,13 +391,41 @@ const MenuBar: React.FC = () => {
         )}
       </div>
 
-      <div className="menu-item" onClick={() => setActiveMenu(activeMenu === 'help' ? null : 'help')}>
+      <div className="menu-item" data-tour="help-menu" onClick={() => setActiveMenu(activeMenu === 'help' ? null : 'help')}>
         <span>Help</span>
         <ChevronDown size={14} />
         {activeMenu === 'help' && (
           <div className="menu-dropdown">
-            <button className="menu-dropdown-item" onClick={() => { setShowShortcutsModal(true); setActiveMenu(null); }}>
-              Keyboard Shortcuts <span style={{float: 'right', opacity: 0.6}}>?</span>
+            <button
+              className="menu-dropdown-item"
+              data-testid="help-take-tour-btn"
+              onClick={() => {
+                setActiveMenu(null);
+                startTour('main');
+              }}
+            >
+              Take the Tour
+            </button>
+            <button
+              className="menu-dropdown-item"
+              data-testid="help-shortcuts-btn"
+              onClick={() => {
+                setShowShortcutsModal(true);
+                setActiveMenu(null);
+              }}
+            >
+              Keyboard Shortcuts <span style={{ float: 'right', opacity: 0.6 }}>?</span>
+            </button>
+            <div className="menu-dropdown-separator" />
+            <button
+              className="menu-dropdown-item"
+              data-testid="help-reset-hints-btn"
+              onClick={() => {
+                resetAllHints();
+                setActiveMenu(null);
+              }}
+            >
+              Reset Tips & Hints
             </button>
           </div>
         )}

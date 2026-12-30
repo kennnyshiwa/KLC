@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { Key, KeyProfile } from '../types';
 import { ChevronDown, ChevronRight, ChevronLeft, Type, Plus, X } from 'lucide-react';
+import { dismissHint, HINT_FIRST_SELECT_KEY, isHintDismissed } from './tour/tourStorage';
 import { calculateNewPositionForRotationCenter } from '../utils/rotationUtils';
 import ColorPicker from './ColorPicker';
 import CharacterPicker from './CharacterPicker';
@@ -58,6 +59,15 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
     rowLabel: true,
   });
   const [showCharPicker, setShowCharPicker] = useState(false);
+  const [firstSelectHintDismissed, setFirstSelectHintDismissed] = useState(() =>
+    isHintDismissed(HINT_FIRST_SELECT_KEY)
+  );
+
+  useEffect(() => {
+    const onReset = () => setFirstSelectHintDismissed(false);
+    window.addEventListener('klc:hints-reset', onReset);
+    return () => window.removeEventListener('klc:hints-reset', onReset);
+  }, []);
   const [charPickerTarget, setCharPickerTarget] = useState<number | null>(null);
   const [activeLegendField, setActiveLegendField] = useState<number | null>(null);
   const [legendMoveTo, setLegendMoveTo] = useState<number>(10);
@@ -500,7 +510,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
   }
 
   return (
-    <div className="properties-panel">
+    <div className="properties-panel" data-tour="properties-panel">
       <div className="properties-panel-header">
         <h3>Properties</h3>
         {onToggleCollapse && (
@@ -714,12 +724,30 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
       )}
 
       {selectedKeysList.length === 0 ? (
-        <div className="no-selection">
+        <div className="no-selection" data-testid="no-selection-hint">
           <p>No keys selected</p>
-          <p className="hint">Click on a key to select it</p>
+          <p className="hint">Click a key to edit it, Shift/Ctrl-click to multi-select, or drag a box across keys.</p>
         </div>
       ) : (
         <>
+          {!firstSelectHintDismissed && (
+            <div className="klc-hint-banner" data-testid="first-select-hint">
+              <span>
+                Tip: Use Arrow keys to move, Ctrl/Cmd + Arrows to resize, scroll below for appearance, or press <strong>?</strong> for shortcuts.
+              </span>
+              <button
+                type="button"
+                className="klc-hint-dismiss"
+                aria-label="Dismiss tip"
+                onClick={() => {
+                  dismissHint(HINT_FIRST_SELECT_KEY);
+                  setFirstSelectHintDismissed(true);
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
           <div className="selection-info">
             {selectedKeysList.length} key{selectedKeysList.length > 1 ? 's' : ''} selected
             {isRowLabel && <span className="row-label-indicator"> (Row Label)</span>}
@@ -788,7 +816,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
 
           {/* Rotation Properties - Hidden for row labels, LEDs, and encoders */}
           {!isRowLabel && !isLED && !isEncoder && (
-          <div className="property-section">
+          <div className="property-section" data-tour="properties-rotation">
             <div className="section-header" onClick={() => setIsRotationSectionExpanded(!isRotationSectionExpanded)}>
               {isRotationSectionExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               <span>Rotation</span>
@@ -910,7 +938,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
 
           {/* Size Properties - Hidden for row labels, LEDs, and encoders */}
           {!isRowLabel && !isLED && !isEncoder && (
-          <div className="property-section">
+          <div className="property-section" data-tour="properties-size">
             <div className="section-header" onClick={() => toggleSection('size')}>
               {expandedSections.size ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               <span>Size</span>
@@ -1057,7 +1085,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
 
           {/* Legend Properties - Hidden for row labels, LEDs, and encoders */}
           {!isRowLabel && !isLED && !isEncoder && (
-          <div className="property-section">
+          <div className="property-section" data-tour="properties-legends">
             <div className="section-header" onClick={() => toggleSection('legends')}>
               {expandedSections.legends ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               <span>Legends</span>
@@ -1353,7 +1381,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
 
           {/* Appearance Properties - Hidden for row labels, shown for LEDs for color */}
           {!isRowLabel && (
-          <div className="property-section">
+          <div className="property-section" data-tour="properties-appearance">
             <div className="section-header" onClick={() => toggleSection('appearance')}>
               {expandedSections.appearance ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               <span>Appearance</span>

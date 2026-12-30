@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { duplicateKey } from '../utils/keyUtils';
+import { dispatchEditorAction, isTourOpen } from '../components/tour/tourStorage';
+import { isTypingTarget } from '../utils/shortcuts';
 
 export const useKeyboardShortcuts = () => {
   const selectedKeys = useKeyboardStore((state) => state.selectedKeys);
@@ -18,31 +20,44 @@ export const useKeyboardShortcuts = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      
-      // Don't handle shortcuts when typing in input fields
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+      // Disable editor shortcuts while a guided tour is open.
+      if (isTourOpen()) {
+        return;
+      }
+
+      // Don't handle shortcuts when typing in input fields.
+      if (isTypingTarget(e.target)) {
+        return;
+      }
+
+      // Help: "?" opens Keyboard Shortcuts modal
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        dispatchEditorAction('open-shortcuts');
         return;
       }
 
       // Undo
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
         undo();
+        return;
       }
-      
+
       // Redo
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
         e.preventDefault();
         redo();
+        return;
       }
-      
+
       // Select All
-      if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         selectAll();
+        return;
       }
-      
+
       // Delete
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
@@ -50,133 +65,115 @@ export const useKeyboardShortcuts = () => {
           deleteKeys(Array.from(selectedKeys));
           saveToHistory();
         }
+        return;
       }
-      
+
       // Duplicate
-      if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         const selectedKeysList = Array.from(selectedKeys)
-          .map(id => keyboard.keys.find(k => k.id === id))
-          .filter(Boolean) as any[];
-          
+          .map((id) => keyboard.keys.find((k) => k.id === id))
+          .filter(Boolean) as typeof keyboard.keys;
+
         if (selectedKeysList.length > 0) {
-          // Find the bottom-most key in the entire layout
-          const bottomKey = keyboard.keys.reduce((prev, current) => 
-            (prev.y + prev.height > current.y + current.height) ? prev : current
+          const bottomKey = keyboard.keys.reduce((prev, current) =>
+            prev.y + prev.height > current.y + current.height ? prev : current
           );
-          
-          // Calculate new Y position (directly below bottom-most key)
           const newY = bottomKey.y + bottomKey.height;
-          
-          // Find the topmost selected key to calculate Y offset
-          const topmostSelected = selectedKeysList.reduce((prev, current) =>
-            (prev.y < current.y) ? prev : current
+          const topSelectedKey = selectedKeysList.reduce((prev, current) =>
+            prev.y < current.y ? prev : current
           );
+          const yOffset = newY - topSelectedKey.y;
 
-          selectedKeysList.forEach(key => {
-            // Maintain original X position and shift Y position to below the layout
-            const targetX = key.x;
-            const targetY = key.y - topmostSelected.y + newY;
-            const yOffset = targetY - key.y;
-
-            // Since duplicateKey adds offset to key position, we need to subtract key position
-            const duplicated = duplicateKey(key, {
-              x: targetX - key.x,
-              y: yOffset
-            });
-
-            // Adjust rotation point if it exists
-            if (duplicated.rotation_y !== undefined) {
-              duplicated.rotation_y += yOffset;
-            }
-
-            addKey(duplicated);
+          selectedKeysList.forEach((key) => {
+            const newKey = duplicateKey(key, { x: 0, y: yOffset });
+            addKey(newKey);
           });
-          
           saveToHistory();
         }
+        return;
       }
-      
+
       // Copy
-      if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
         e.preventDefault();
         if (selectedKeys.size > 0) {
           copyKeys(Array.from(selectedKeys));
         }
+        return;
       }
-      
+
       // Paste
-      if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
         e.preventDefault();
         pasteKeys();
+        return;
       }
-      
+
       // Escape - Clear selection
       if (e.key === 'Escape') {
         clearSelection();
+        return;
       }
-      
+
       // Arrow keys - Move or resize selected keys
       if (selectedKeys.size > 0 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
-        
+
         if (e.ctrlKey || e.metaKey) {
-          // Ctrl+Arrow: Resize keys
-          const delta = e.shiftKey ? 0.5 : 0.25; // Larger steps with Shift
-          let dw = 0, dh = 0;
-          
+          const delta = e.shiftKey ? 0.5 : 0.25;
+          let dw = 0;
+          let dh = 0;
+
           switch (e.key) {
-            case 'ArrowUp': dh = delta; break;      // Increase height
-            case 'ArrowDown': dh = -delta; break;   // Decrease height
-            case 'ArrowLeft': dw = -delta; break;   // Decrease width
-            case 'ArrowRight': dw = delta; break;   // Increase width
+            case 'ArrowUp': dh = delta; break;
+            case 'ArrowDown': dh = -delta; break;
+            case 'ArrowLeft': dw = -delta; break;
+            case 'ArrowRight': dw = delta; break;
           }
-          
-          const updates = Array.from(selectedKeys).map(keyId => {
-            const key = keyboard.keys.find(k => k.id === keyId);
-            if (!key) return null;
-            
-            // Ensure minimum size of 0.25 units
-            const newWidth = Math.max(0.25, key.width + dw);
-            const newHeight = Math.max(0.25, key.height + dh);
-            
-            return {
-              id: keyId,
-              changes: { 
-                width: newWidth,
-                height: newHeight
-              }
-            };
-          }).filter(Boolean) as Array<{ id: string; changes: any }>;
-          
+
+          const updates = Array.from(selectedKeys)
+            .map((keyId) => {
+              const key = keyboard.keys.find((k) => k.id === keyId);
+              if (!key) return null;
+              return {
+                id: keyId,
+                changes: {
+                  width: Math.max(0.25, key.width + dw),
+                  height: Math.max(0.25, key.height + dh),
+                },
+              };
+            })
+            .filter(Boolean) as Array<{ id: string; changes: Record<string, number> }>;
+
           updateKeys(updates);
           saveToHistory();
         } else {
-          // Normal arrow keys: Move keys
-          // Alt: 0.125 increments, Normal: 0.25, Shift: 1
-          const delta = e.altKey ? 0.125 : (e.shiftKey ? 1 : 0.25);
-          let dx = 0, dy = 0;
-          
+          const delta = e.altKey ? 0.125 : e.shiftKey ? 1 : 0.25;
+          let dx = 0;
+          let dy = 0;
+
           switch (e.key) {
             case 'ArrowUp': dy = -delta; break;
             case 'ArrowDown': dy = delta; break;
             case 'ArrowLeft': dx = -delta; break;
             case 'ArrowRight': dx = delta; break;
           }
-          
-          const updates = Array.from(selectedKeys).map(keyId => {
-            const key = keyboard.keys.find(k => k.id === keyId);
-            if (!key) return null;
-            
-            return {
-              id: keyId,
-              changes: { 
-                x: key.x + dx, 
-                y: key.y + dy 
-              }
-            };
-          }).filter(Boolean) as Array<{ id: string; changes: any }>;
-          
+
+          const updates = Array.from(selectedKeys)
+            .map((keyId) => {
+              const key = keyboard.keys.find((k) => k.id === keyId);
+              if (!key) return null;
+              return {
+                id: keyId,
+                changes: {
+                  x: key.x + dx,
+                  y: key.y + dy,
+                },
+              };
+            })
+            .filter(Boolean) as Array<{ id: string; changes: Record<string, number> }>;
+
           updateKeys(updates);
           saveToHistory();
         }
@@ -185,5 +182,18 @@ export const useKeyboardShortcuts = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedKeys, keyboard.keys, undo, redo, deleteKeys, addKey, selectAll, clearSelection, saveToHistory, updateKeys, copyKeys, pasteKeys]);
+  }, [
+    selectedKeys,
+    keyboard.keys,
+    undo,
+    redo,
+    deleteKeys,
+    addKey,
+    selectAll,
+    clearSelection,
+    saveToHistory,
+    updateKeys,
+    copyKeys,
+    pasteKeys,
+  ]);
 };
