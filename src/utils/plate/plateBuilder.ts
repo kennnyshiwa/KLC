@@ -172,15 +172,24 @@ function resolveKeyMountGeometry(key: Key): {
   const w = key.width || 1;
   const h = key.height || 1;
 
-  // Big Ass Enter: switch sits in the lower 2.25u bar with horizontal stabilizers
+  // Big Ass Enter: match KLE NG by placing the switch at the center of the
+  // upper 1.5u x 2u rectangle with vertical 2u stabilizers. Derive this from
+  // the silhouette so BAE keys serialized with the lower rectangle first
+  // (including KLC's own Add Key preset) get the same placement.
+  // The editor's mount markers in keyUtils remain independent.
   const baeMarkers = getBAEMountMarkers(key);
   if (baeMarkers && baeMarkers.length > 0) {
-    const lowerSwitch = baeMarkers[0];
+    const rects = [
+      { x: 0, y: 0, w, h },
+      { x: key.x2 ?? 0, y: key.y2 ?? 0, w: key.width2 ?? w, h: key.height2 ?? h },
+    ];
+    const top = Math.min(...rects.map((rect) => rect.y));
+    const right = Math.max(...rects.map((rect) => rect.x + rect.w));
     return {
-      localSwitchX: lowerSwitch.x,
-      localSwitchY: lowerSwitch.y,
-      stabSizeU: 2.25,
-      stabVertical: false,
+      localSwitchX: right - 1.5 / 2,
+      localSwitchY: top + 1,
+      stabSizeU: 2,
+      stabVertical: true,
     };
   }
 
