@@ -186,6 +186,7 @@ export function parseKLE(json: any, options?: ParseKLEOptions): Keyboard & { has
   };
   let cluster = { x: 0, y: 0 };
   let rowY = 0;
+  let inRotationCluster = false;
   
   
   // Default to 'scoop' if not specified
@@ -208,42 +209,49 @@ export function parseKLE(json: any, options?: ParseKLEOptions): Keyboard & { has
           const props = item as KLEKeyData;
           
           
-          if (props.x !== undefined) current.x += props.x;
-          if (props.y !== undefined) {
-            // y is relative to the current row position
-            current.y = cluster.y + rowY + props.y;
-            rowHasExplicitY = true;
-            minY = Math.min(minY, props.y);
-          }
           if (props.w !== undefined) current.width = props.w;
           if (props.h !== undefined) current.height = props.h;
           if (props.x2 !== undefined) current.x2 = props.x2;
           if (props.y2 !== undefined) current.y2 = props.y2;
           if (props.w2 !== undefined) current.width2 = props.w2;
           if (props.h2 !== undefined) current.height2 = props.h2;
-          if (props.rx !== undefined) {
-            current.rotation_x = props.rx;
-            current.rotation_center_set = true;
-            cluster.x = props.rx;
-            // Only reset x if it wasn't explicitly set in this object
-            if (props.x === undefined) {
+          // Rotation origin changes are applied before x/y offsets, matching KLE:
+          // rx/ry move the origin and reset the position to it; x/y are then offsets from it.
+          if (props.rx !== undefined || props.ry !== undefined) {
+            if (props.rx !== undefined) {
+              current.rotation_x = props.rx;
+              current.rotation_center_set = true;
+              cluster.x = props.rx;
               current.x = props.rx;
             }
-            // Reset row offset when we enter a rotation cluster
-            rowY = 0;
-          }
-          if (props.ry !== undefined) {
-            current.rotation_y = props.ry;
-            current.rotation_center_set = true;
-            cluster.y = props.ry;
-            // Only reset y if it wasn't explicitly set in this object
-            if (props.y === undefined) {
+            if (props.ry !== undefined) {
+              current.rotation_y = props.ry;
+              current.rotation_center_set = true;
+              cluster.y = props.ry;
               current.y = props.ry;
+            } else if (props.rx !== undefined) {
+              // Only rx given: KLE keeps the current rotation_y as the y origin
+              current.y = current.rotation_y;
             }
-            // Reset row offset when we enter a rotation cluster
             rowY = 0;
+            inRotationCluster = true;
           }
-          if (props.r !== undefined) current.rotation_angle = props.r;
+          if (props.x !== undefined) current.x += props.x;
+          if (props.y !== undefined) {
+            if (inRotationCluster) {
+              // Inside a rotation cluster y is an offset from the current position
+              current.y += props.y;
+            } else {
+              // y is relative to the current row position
+              current.y = cluster.y + rowY + props.y;
+            }
+            rowHasExplicitY = true;
+            minY = Math.min(minY, props.y);
+          }
+          if (props.r !== undefined) {
+            current.rotation_angle = props.r;
+            if (props.r === 0) inRotationCluster = false;
+          }
           if (props.c !== undefined) current.color = props.c;
           if (props.t !== undefined) {
             if (typeof props.t === 'string') {
@@ -367,7 +375,7 @@ export function parseKLE(json: any, options?: ParseKLEOptions): Keyboard & { has
           current.y2 = 0;
           current.width2 = 0;
           current.height2 = 0;
-          current.ghost = false;
+          // ghost persists in KLE until explicitly changed
           current.nub = false;
           current.stepped = false;
           current.decal = false;
@@ -381,7 +389,10 @@ export function parseKLE(json: any, options?: ParseKLEOptions): Keyboard & { has
       
       // Move to next row
       // If this row had explicit negative Y positioning, don't add full row height
-      if (rowHasExplicitY && minY < 0) {
+      if (inRotationCluster) {
+        // Next row continues from this row's y position
+        rowY = current.y - cluster.y + 1;
+      } else if (rowHasExplicitY && minY < 0) {
         // Add the row height adjusted by the negative offset
         rowY += Math.max(0, 1 + minY);
       } else {
