@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useKeyboardStore } from './store/keyboardStoreOptimized';
 import CanvasContainer from './components/CanvasContainer';
 import { KeyboardCanvasRef } from './components/KeyboardCanvasUltraFast';
@@ -17,6 +17,7 @@ import { initializeFonts } from './utils/fontManager';
 import { Code2, HelpCircle } from 'lucide-react';
 import EditorTour from './components/tour/EditorTour';
 import WhatsNewBanner from './components/WhatsNewBanner';
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
 import { startTour } from './components/tour/tourStorage';
 
 function App() {
@@ -24,6 +25,21 @@ function App() {
   const setKeyboard = useKeyboardStore((state) => state.setKeyboard);
   const canvasRef = useRef<KeyboardCanvasRef>(null);
   const [isPropertiesPanelCollapsed, setIsPropertiesPanelCollapsed] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'canvas' | 'properties'>('canvas');
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const action = (e as CustomEvent).detail?.action as string | undefined;
+      if (action === 'open-command-palette') setShowCommandPalette((v) => !v);
+      else if (action === 'open-properties-mobile') {
+        setIsPropertiesPanelCollapsed(false);
+        setMobileTab('properties');
+      }
+    };
+    window.addEventListener('klc:editor-action', handler);
+    return () => window.removeEventListener('klc:editor-action', handler);
+  }, []);
   
   useKeyboardShortcuts();
   useImportedCSS();
@@ -116,7 +132,31 @@ function App() {
         <MenuBar />
         <Toolbar getStage={() => canvasRef.current?.getStage() || null} />
         
-        <div className="editor-container">
+        <div className="mobile-view-switcher" data-testid="mobile-view-switcher" role="tablist" aria-label="Editor view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'canvas'}
+            className={mobileTab === 'canvas' ? 'active' : ''}
+            onClick={() => setMobileTab('canvas')}
+          >
+            Layout Canvas
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'properties'}
+            className={mobileTab === 'properties' ? 'active' : ''}
+            onClick={() => {
+              setIsPropertiesPanelCollapsed(false);
+              setMobileTab('properties');
+            }}
+          >
+            Key Properties
+          </button>
+        </div>
+
+        <div className={`editor-container mobile-tab-${mobileTab}`}>
           <div className={`sidebar sidebar-left ${isPropertiesPanelCollapsed ? 'collapsed' : ''}`}>
             <PropertiesPanel 
               isCollapsed={isPropertiesPanelCollapsed}
@@ -134,6 +174,18 @@ function App() {
         setPropertiesPanelCollapsed={setIsPropertiesPanelCollapsed}
       />
       <WhatsNewBanner />
+      {showCommandPalette && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            isOpen={showCommandPalette}
+            onClose={() => setShowCommandPalette(false)}
+            onOpenProperties={() => {
+              setIsPropertiesPanelCollapsed(false);
+              setMobileTab('properties');
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

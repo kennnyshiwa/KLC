@@ -10,7 +10,9 @@ import {
   MousePointer2,
   FlipVertical,
   ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
+import { dispatchEditorAction } from './tour/tourStorage';
 import { duplicateKey, generateKeyId } from '../utils/keyUtils';
 import ExportMenu from './ExportMenu';
 import AddKeyMenu from './AddKeyMenu';
@@ -595,6 +597,20 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
           >
             <FlipVertical size={16} />
             <span>Mirror</span>
+          </button>
+          <button
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              dispatchEditorAction('open-key-context-menu', { x: r.left, y: r.bottom + 6 });
+            }}
+            className="toolbar-btn toolbar-btn-with-text"
+            disabled={selectedKeys.size === 0}
+            title="More Key Actions (also on right-click or long-press)"
+            aria-label="More Key Actions"
+            data-testid="toolbar-more-btn"
+          >
+            <MoreHorizontal size={16} />
+            <span>More</span>
           </button>
         </div>
         {rowLabelResult && (

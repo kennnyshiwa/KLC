@@ -25,8 +25,32 @@ export const useKeyboardShortcuts = () => {
         return;
       }
 
+      // Command Palette: Ctrl/Cmd + K works anywhere (even from inputs)
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        dispatchEditorAction('open-command-palette');
+        return;
+      }
+
       // Don't handle shortcuts when typing in input fields.
       if (isTypingTarget(e.target)) {
+        return;
+      }
+
+      // Zoom shortcuts (+/=, -, 0)
+      if ((e.key === '+' || e.key === '=') && !e.altKey) {
+        e.preventDefault();
+        dispatchEditorAction('zoom-in');
+        return;
+      }
+      if (e.key === '-' && !e.altKey) {
+        e.preventDefault();
+        dispatchEditorAction('zoom-out');
+        return;
+      }
+      if (e.key === '0' && !e.altKey) {
+        e.preventDefault();
+        dispatchEditorAction('zoom-fit');
         return;
       }
 

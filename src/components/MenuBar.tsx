@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { useAuth } from '../contexts/AuthContext';
 import { parseKLE } from '../utils/kleParser';
@@ -602,6 +602,50 @@ const MenuBar: React.FC = () => {
               >
                 Take the Tour
               </button>
+              <div
+                className="menu-submenu-wrapper"
+                onMouseEnter={() => setActiveSubmenu('mini-tours')}
+              >
+                <button
+                  type="button"
+                  className="menu-dropdown-item menu-submenu-trigger"
+                  data-testid="help-mini-tours-submenu"
+                  onClick={() => setActiveSubmenu(activeSubmenu === 'mini-tours' ? null : 'mini-tours')}
+                >
+                  <span>Mini-Tours</span>
+                  <ChevronRight size={13} />
+                </button>
+                {activeSubmenu === 'mini-tours' && (
+                  <div className="menu-submenu" data-testid="help-mini-tours-list">
+                    <button
+                      className="menu-dropdown-item"
+                      onClick={() => { closeMenus(); startTour('special-keys'); }}
+                    >
+                      Special Keys &amp; Encoders
+                    </button>
+                    <button
+                      className="menu-dropdown-item"
+                      onClick={() => { closeMenus(); startTour('legends'); }}
+                    >
+                      Legends &amp; Icons
+                    </button>
+                    <button
+                      className="menu-dropdown-item"
+                      onClick={() => { closeMenus(); startTour('plate'); }}
+                    >
+                      Plate Generator
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="menu-dropdown-separator" />
+              <button
+                className="menu-dropdown-item"
+                data-testid="help-command-palette-btn"
+                onClick={() => { closeMenus(); dispatchEditorAction('open-command-palette'); }}
+              >
+                Command Palette <span className="menu-shortcut">{formatShortcutKeys('Mod+K')}</span>
+              </button>
               <button
                 className="menu-dropdown-item"
                 data-testid="help-shortcuts-btn"
@@ -620,6 +664,19 @@ const MenuBar: React.FC = () => {
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          className="menubar-palette-btn"
+          data-testid="menubar-palette-btn"
+          aria-label="Open Command Palette"
+          title={`Command Palette (${formatShortcutKeys('Mod+K')})`}
+          onClick={() => dispatchEditorAction('open-command-palette')}
+        >
+          <Search size={13} />
+          <span>Search…</span>
+          <kbd>{formatShortcutKeys('Mod+K')}</kbd>
+        </button>
       </div>
 
       <RawDataModal isOpen={showRawDataModal} onClose={() => setShowRawDataModal(false)} />

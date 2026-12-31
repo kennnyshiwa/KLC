@@ -19,7 +19,7 @@ export function isMacPlatform(): boolean {
 export function formatShortcutKeys(keys: string, isMac = isMacPlatform()): string {
   const mod = isMac ? 'Cmd' : 'Ctrl';
   const alt = isMac ? 'Option' : 'Alt';
-  return keys.replace(/Mod/g, mod).replace(/Alt/g, alt);
+  return keys.replace(/\bMod\b/g, mod).replace(/\bAlt\b/g, alt);
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -62,7 +62,11 @@ export const SHORTCUT_DEFINITIONS: ShortcutItem[] = [
   { id: 'edit-redo-alt', category: 'Edit', keys: 'Mod + Shift + Z', description: 'Redo (alternative)' },
 
   // Help & Navigation
+  { id: 'nav-palette', category: 'Help & Navigation', keys: 'Mod + K', description: 'Open command palette' },
   { id: 'help-shortcuts', category: 'Help & Navigation', keys: '?', description: 'Open keyboard shortcuts' },
+  { id: 'view-zoom-in', category: 'Help & Navigation', keys: '+ / =', description: 'Zoom in' },
+  { id: 'view-zoom-out', category: 'Help & Navigation', keys: '-', description: 'Zoom out' },
+  { id: 'view-zoom-fit', category: 'Help & Navigation', keys: '0', description: 'Fit layout to window' },
 ];
 
 export function getGroupedShortcuts(isMac = isMacPlatform()) {

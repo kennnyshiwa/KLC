@@ -169,4 +169,80 @@ test.describe('onboarding, hints and shortcuts @readonly', () => {
     await page.locator('.menu-dropdown-item', { hasText: '19mm Rotary Encoder' }).click();
     await expect.poll(async () => (await storedKeys(page)).length).toBe(2);
   });
+  test('Cmd/Ctrl+K command palette searches synonyms, jumps to properties, and runs actions', async ({ page }) => {
+    await openEditor(page);
+
+    // Open with Ctrl+K
+    await page.keyboard.press('Control+k');
+    const palette = page.getByTestId('command-palette');
+    await expect(palette).toBeVisible();
+
+    const input = page.getByTestId('command-palette-input');
+    // Synonym "bae" -> Big Ass Enter
+    await input.fill('bae');
+    await expect(page.getByTestId('command-palette-list')).toContainText('Add Big Ass Enter');
+
+    // Synonym "knob" -> 19mm Encoder
+    await input.fill('knob');
+    await expect(page.getByTestId('command-palette-list')).toContainText('Add 19mm Encoder');
+
+    // Jump to a property (Key Rotation)
+    await input.fill('rotation');
+    await page.getByTestId('command-palette-list').getByRole('button', { name: /Key Rotation/i }).first().click();
+    await expect(palette).toHaveCount(0);
+    await expect(page.locator('[data-tour="properties-rotation"]')).toBeVisible();
+
+    // Open via menu bar button and launch Plate Generator
+    await page.getByTestId('menubar-palette-btn').click();
+    await expect(palette).toBeVisible();
+    await page.getByTestId('command-palette-input').fill('plate');
+    await page.getByTestId('command-palette-list').getByRole('button', { name: /Generate Switch Plate/i }).first().click();
+    await expect(page.getByTestId('plate-generator-modal')).toBeVisible();
+  });
+
+  test('right-click context menu, toolbar More button, zoom controls, mini-tours, and mobile 390px layout work', async ({ page }) => {
+    await openEditor(page);
+
+    // Zoom controls update zoom percentage
+    const zoomPct = page.getByTestId('canvas-zoom-pct');
+    await expect(zoomPct).toHaveText('100%');
+    await page.getByRole('button', { name: 'Zoom In' }).click();
+    await expect(zoomPct).not.toHaveText('100%');
+    await page.getByRole('button', { name: 'Fit to Window' }).click();
+
+    // Right-click on a key opens context menu
+    const canvas = page.locator('.canvas-container canvas').first();
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.click((box?.x ?? 0) + 65, (box?.y ?? 0) + 65, { button: 'right' });
+    const ctxMenu = page.getByTestId('key-context-menu');
+    await expect(ctxMenu).toBeVisible();
+    await ctxMenu.getByRole('button', { name: 'Rotate +15°' }).click();
+    await expect(ctxMenu).toHaveCount(0);
+
+    // Toolbar More button also opens context menu when a key is selected
+    await page.getByTestId('toolbar-more-btn').click();
+    await expect(ctxMenu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ctxMenu).toHaveCount(0);
+
+    // Mini-tours available in Help menu
+    await page.locator('.menu-bar .menu-item', { hasText: 'Help' }).click();
+    await page.getByTestId('help-mini-tours-submenu').click();
+    await page.getByTestId('help-mini-tours-list').getByRole('button', { name: 'Special Keys & Encoders' }).click();
+    const tour = page.getByTestId('klc-tour-dialog');
+    await expect(tour).toBeVisible();
+    await expect(tour).toContainText('Special key templates');
+    await page.keyboard.press('Escape');
+    await expect(tour).toHaveCount(0);
+
+    // Mobile 390px layout switcher gives full-width Canvas and full-width Properties
+    await page.setViewportSize({ width: 390, height: 844 });
+    const switcher = page.getByTestId('mobile-view-switcher');
+    await expect(switcher).toBeVisible();
+    await switcher.getByRole('tab', { name: 'Key Properties' }).click();
+    await expect(page.locator('.sidebar-left')).toBeVisible();
+    await switcher.getByRole('tab', { name: 'Layout Canvas' }).click();
+    await expect(page.locator('.canvas-container')).toBeVisible();
+  });
 });
