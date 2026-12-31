@@ -5026,3 +5026,277 @@ html.dark-mode body {
   background-color: #1a1a1a;
   color: #e0e0e0;
 }
+
+/* Consistent neutral dark theme for the properties panel */
+.dark-mode .sidebar-left,
+.dark-mode .properties-panel {
+  background-color: #2a2a2a;
+  color: #e0e0e0;
+  color-scheme: dark;
+  scrollbar-color: #555 #2a2a2a;
+}
+
+.dark-mode .properties-panel .property-section {
+  border-color: #444;
+}
+
+.dark-mode .properties-panel .section-header {
+  color: #e0e0e0;
+}
+
+.dark-mode .legend-help {
+  background: #222;
+  color: #e0e0e0;
+  border: 1px solid #3c3c3c;
+}
+
+.dark-mode .legend-help .help-text,
+.dark-mode .properties-panel .hint,
+.dark-mode .property-field-hint {
+  color: #b0b0b0;
+}
+
+.dark-mode .legend-help code {
+  background: #333;
+  color: #e0e0e0;
+}
+
+.dark-mode .properties-panel label,
+.dark-mode .properties-panel .property-row label,
+.dark-mode .properties-panel .property-field label,
+.dark-mode .properties-panel legend {
+  color: #c4c4c4;
+}
+
+.dark-mode .properties-panel input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark-mode .properties-panel select,
+.dark-mode .properties-panel textarea {
+  background-color: #1a1a1a;
+  color: #e0e0e0;
+  border-color: #444 !important;
+}
+
+.dark-mode .properties-panel input:focus:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark-mode .properties-panel select:focus,
+.dark-mode .properties-panel textarea:focus {
+  border-color: #777 !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.dark-mode .properties-panel ::placeholder {
+  color: rgb(117, 117, 117);
+}
+
+.dark-mode .properties-panel input[type="checkbox"],
+.dark-mode .properties-panel input[type="radio"],
+.dark-mode .properties-panel input[type="range"] {
+  accent-color: #b0b0b0;
+}
+
+.dark-mode .properties-panel button:not(.klc-hint-dismiss):not(.properties-search-clear) {
+  background-color: #1a1a1a;
+  color: #e0e0e0;
+  border-color: #444;
+}
+
+.dark-mode .properties-panel button:not(.klc-hint-dismiss):not(.properties-search-clear):hover {
+  background-color: #3a3a3a;
+  border-color: #666;
+}
+
+.dark-mode .properties-panel button.active,
+.dark-mode .properties-panel button[aria-pressed="true"] {
+  background-color: #4a4a4a;
+  color: #fff;
+  border-color: #777;
+}
+
+.dark-mode .properties-panel .color-swatches {
+  background: #1a1a1a;
+  border-color: #444;
+}
+
+.dark-mode .properties-panel .color-swatch-group {
+  border-color: #444;
+}
+
+.dark-mode .properties-panel .color-picker-search .search-input-wrapper {
+  border-color: #444;
+  background: #2a2a2a;
+}
+
+.dark-mode .properties-panel .search-icon {
+  color: #a3a3a3;
+}
+
+.dark-mode .properties-panel .swatch-header {
+  background: #2a2a2a;
+  color: #e0e0e0;
+}
+
+.dark-mode .properties-panel .swatch-header:hover,
+.dark-mode .properties-panel .swatch-color:hover {
+  background: #3a3a3a;
+}
+
+.dark-mode .properties-panel .swatch-colors {
+  background: #1a1a1a;
+}
+
+.dark-mode .properties-panel .swatch-color-box {
+  border-color: #555;
+}
+
+.dark-mode .properties-panel .swatch-color-name,
+.dark-mode .properties-panel .color-name {
+  color: #c4c4c4;
+}
+
+.dark-mode .property-subsection-divider,
+.dark-mode .klc-context-divider {
+  background: #444;
+  border-color: #444;
+}
+
+/* Neutral dark theme for navigation, tours and menus */
+.dark-mode .klc-tour-card,
+.dark-mode .klc-whats-new,
+.dark-mode .klc-empty-canvas-hint,
+.dark-mode .klc-context-menu,
+.dark-mode .klc-zoom-controls,
+.dark-mode .menu-submenu,
+.dark-mode .klc-hint-banner {
+  background: #2a2a2a;
+  color: #e0e0e0;
+  border-color: #444;
+  color-scheme: dark;
+}
+
+.dark-mode .klc-tour-spotlight {
+  outline-color: #d0d0d0;
+}
+
+.dark-mode .klc-tour-body,
+.dark-mode .klc-whats-new-text,
+.dark-mode .klc-empty-canvas-hint p,
+.dark-mode .klc-empty-canvas-hint h3,
+.dark-mode .klc-tour-title,
+.dark-mode .klc-whats-new-badge {
+  color: #e0e0e0;
+}
+
+.dark-mode .klc-tour-close,
+.dark-mode .klc-tour-progress,
+.dark-mode .klc-tour-btn-ghost,
+.dark-mode .klc-whats-new-close,
+.dark-mode .klc-hint-dismiss,
+.dark-mode .klc-context-header,
+.dark-mode .klc-context-sublabel {
+  color: #b0b0b0;
+}
+
+.dark-mode .klc-tour-btn-outline,
+.dark-mode .klc-whats-new-btn,
+.dark-mode .klc-empty-btn,
+.dark-mode .color-target-toggle button,
+.dark-mode .klc-context-chip {
+  background: #1a1a1a;
+  color: #e0e0e0;
+  border-color: #444;
+}
+
+.dark-mode .klc-tour-btn-outline:hover,
+.dark-mode .klc-whats-new-btn:hover,
+.dark-mode .klc-empty-btn:hover,
+.dark-mode .color-target-toggle button:hover,
+.dark-mode .klc-context-chip:hover,
+.dark-mode .klc-context-item:hover,
+.dark-mode .klc-zoom-controls button:hover {
+  background: #3a3a3a;
+  color: #fff;
+  border-color: #666;
+}
+
+.dark-mode .klc-tour-btn-primary,
+.dark-mode .klc-whats-new-btn-primary,
+.dark-mode .klc-empty-btn-primary {
+  background: #dedede;
+  border-color: #dedede;
+  color: #1a1a1a;
+}
+
+.dark-mode .klc-tour-btn-primary:hover,
+.dark-mode .klc-whats-new-btn-primary:hover,
+.dark-mode .klc-empty-btn-primary:hover {
+  background: #fff;
+  border-color: #fff;
+  color: #1a1a1a;
+}
+
+.dark-mode .color-target-toggle {
+  border-color: #444;
+}
+
+.dark-mode .color-target-toggle button.active {
+  background: #4a4a4a;
+  border-color: #777;
+  color: #fff;
+}
+
+.dark-mode .klc-context-danger {
+  color: #f28b82;
+}
+
+.dark-mode .klc-context-danger:hover {
+  background: #3a3a3a;
+  color: #ffb4ab;
+}
+
+.dark-mode .klc-zoom-controls {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.dark-mode .klc-zoom-controls button {
+  background: transparent;
+  color: #e0e0e0;
+}
+
+.dark-mode .klc-zoom-controls button:hover {
+  background: #3a3a3a;
+  color: #fff;
+}
+
+.dark-mode .klc-zoom-controls button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.dark-mode .klc-zoom-pct {
+  color: #b0b0b0;
+}
+
+.dark-mode .toolbar-mode-item.active,
+.dark-mode .toolbar-mode-item:hover {
+  background: #3a3a3a;
+  color: #e0e0e0;
+}
+
+.dark-mode .key-template-preview {
+  color: #c4c4c4;
+}
+
+.dark-mode .mobile-view-switcher {
+  background: #1a1a1a;
+  border-color: #444;
+}
+
+.dark-mode .mobile-view-switcher button {
+  background: transparent;
+  color: #b0b0b0;
+}
+
+.dark-mode .mobile-view-switcher button.active {
+  background: #3a3a3a;
+  color: #fff;
+}
