@@ -9,6 +9,7 @@ import { addTemplateToStore } from './AddKeyMenu';
 import { dispatchEditorAction, resetAllHints, startTour } from './tour/tourStorage';
 import KeyTemplatePreview from './KeyTemplatePreview';
 import type { KeyTemplate } from '../constants/keyTemplates';
+import { rankCommands } from '../utils/commandSearch';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -176,11 +177,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onOpen
           (i.group === 'Properties' && ['prop-legends', 'prop-shape', 'prop-keytype', 'prop-rotation'].includes(i.id))
       );
     }
-    const tokens = q.split(/\s+/).filter(Boolean);
-    return items.filter((item) => {
-      const hay = `${item.label} ${item.subtitle || ''} ${item.group} ${item.keywords}`.toLowerCase();
-      return tokens.every((tok) => hay.includes(tok));
-    });
+    return rankCommands(items, q);
   }, [items, query]);
 
   useEffect(() => {

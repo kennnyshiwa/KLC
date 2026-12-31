@@ -520,7 +520,8 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
     
     const { editorSettings, keyboard, selectedKeys, hoveredKey } = stateRef.current;
     const unitSize = editorSettings.unitSize;
-    const keyInset = 1; // 1 pixel inset on all sides = 2 pixel gap between keys
+    const legendScale = unitSize / 54;
+    const keyInset = 1 * legendScale; // 1 pixel inset on all sides = 2 pixel gap between keys
 
     // Save context and apply padding transform
     ctx.save();
@@ -695,8 +696,8 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
       } else {
         // Shadow for the entire key
         ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 2;
+        ctx.shadowBlur = 4 * legendScale;
+        ctx.shadowOffsetY = 2 * legendScale;
       }
       
       // Get base color - brighten slightly when hovered
@@ -704,8 +705,8 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
       const baseColor = keyColor;
       
       // 3D key rendering with visible edges
-      const edgeHeight = key.decal ? 0 : 6; // Height of the visible edge (0 for decals)
-      const topOffset = key.decal ? 0 : 3; // How much the top surface is offset (0 for decals)
+      const edgeHeight = key.decal ? 0 : 6 * legendScale; // Height of the visible edge (0 for decals)
+      const topOffset = key.decal ? 0 : 3 * legendScale; // How much the top surface is offset (0 for decals)
       
       // Only render the key shape if it's not a decal, LED, or encoder
       if (!key.decal && key.profile !== 'LED' && key.profile !== 'ENCODER') {
@@ -768,19 +769,19 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
           // Draw the unified bottom layer first
           ctx.fillStyle = bottomColor;
           ctx.beginPath();
-          ctx.roundRect(renderX, renderY + topOffset, keyWidth, keyHeight - topOffset, 5);
+          ctx.roundRect(renderX, renderY + topOffset, keyWidth, keyHeight - topOffset, 5 * legendScale);
           ctx.fill();
           ctx.beginPath();
-          ctx.roundRect(renderX + x2, renderY + y2 + topOffset, width2, height2 - topOffset, 5);
+          ctx.roundRect(renderX + x2, renderY + y2 + topOffset, width2, height2 - topOffset, 5 * legendScale);
           ctx.fill();
           
           // Draw the unified middle layer
           ctx.fillStyle = sideColor;
           ctx.beginPath();
-          ctx.roundRect(renderX, renderY, keyWidth, keyHeight - topOffset, 5);
+          ctx.roundRect(renderX, renderY, keyWidth, keyHeight - topOffset, 5 * legendScale);
           ctx.fill();
           ctx.beginPath();
-          ctx.roundRect(renderX + x2, renderY + y2, width2, height2 - topOffset, 5);
+          ctx.roundRect(renderX + x2, renderY + y2, width2, height2 - topOffset, 5 * legendScale);
           ctx.fill();
           
           
@@ -792,7 +793,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderY + edgeHeight, 
             keyWidth - edgeHeight * 2, 
             keyHeight - edgeHeight * 2 - topOffset, 
-            4
+            4 * legendScale
           );
           ctx.fill();
           
@@ -803,7 +804,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
               renderY + y2 + edgeHeight,
               width2 - edgeHeight * 2,
               height2 - edgeHeight * 2 - topOffset,
-              4
+              4 * legendScale
             );
             ctx.fill();
           }
@@ -813,7 +814,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderX + edgeHeight, 
             renderY + edgeHeight, 
             renderX + edgeHeight, 
-            renderY + edgeHeight + 20
+            renderY + edgeHeight + 20 * legendScale
           );
           highlightGradient.addColorStop(0, toRgbString(adjustBrightness(baseRgb, 15)));
           highlightGradient.addColorStop(1, toRgbString(baseRgb));
@@ -825,7 +826,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderY + edgeHeight, 
             keyWidth - edgeHeight * 2, 
             keyHeight - edgeHeight * 2 - topOffset, 
-            4
+            4 * legendScale
           );
           ctx.fill();
           
@@ -836,7 +837,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
               renderY + y2 + edgeHeight,
               width2 - edgeHeight * 2,
               height2 - edgeHeight * 2 - topOffset,
-              4
+              4 * legendScale
             );
             ctx.fill();
           }
@@ -846,13 +847,13 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
           // First draw the base (bottom layer) in the darkest color
           ctx.fillStyle = bottomColor;
           ctx.beginPath();
-          ctx.roundRect(renderX, renderY + topOffset, keyWidth, keyHeight - topOffset, 5);
+          ctx.roundRect(renderX, renderY + topOffset, keyWidth, keyHeight - topOffset, 5 * legendScale);
           ctx.fill();
           
           // Draw the middle layer (the visible edges) in medium color
           ctx.fillStyle = sideColor;
           ctx.beginPath();
-          ctx.roundRect(renderX, renderY, keyWidth, keyHeight - topOffset, 5);
+          ctx.roundRect(renderX, renderY, keyWidth, keyHeight - topOffset, 5 * legendScale);
           ctx.fill();
           
           // Draw the top surface
@@ -863,7 +864,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderY + edgeHeight, 
             keyWidth - edgeHeight * 2, 
             keyHeight - edgeHeight * 2 - topOffset, 
-            4
+            4 * legendScale
           );
           ctx.fill();
           
@@ -872,7 +873,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderX + edgeHeight, 
             renderY + edgeHeight, 
             renderX + edgeHeight, 
-            renderY + edgeHeight + 20
+            renderY + edgeHeight + 20 * legendScale
           );
           highlightGradient.addColorStop(0, toRgbString(adjustBrightness(baseRgb, 15)));
           highlightGradient.addColorStop(1, toRgbString(baseRgb));
@@ -884,7 +885,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
             renderY + edgeHeight, 
             keyWidth - edgeHeight * 2, 
             keyHeight - edgeHeight * 2 - topOffset, 
-            4
+            4 * legendScale
           );
           ctx.fill();
         }
@@ -1324,14 +1325,14 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
           // Regular key - single outline
           // Draw outline slightly outside the key bounds for better visibility
           ctx.beginPath();
-          ctx.roundRect(renderX - 1, renderY - 1, keyWidth + 2, keyHeight + 2, 6);
+          ctx.roundRect(renderX - 1, renderY - 1, keyWidth + 2, keyHeight + 2, 6 * legendScale);
           ctx.stroke();
           
           // Add a white inner stroke for better contrast
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(renderX - 2, renderY - 2, keyWidth + 4, keyHeight + 4, 7);
+          ctx.roundRect(renderX - 2, renderY - 2, keyWidth + 4, keyHeight + 4, 7 * legendScale);
           ctx.stroke();
         }
       }
@@ -1343,11 +1344,12 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
           ctx.fillStyle = getFrontLegendColor(key, slot);
         };
         const frontFont = key.font || '';
-        ctx.font = frontFont ? fontManager.getRenderFont(frontFont, 10) : '10px Arial';
+        const frontFontSize = 10 * legendScale;
+        ctx.font = frontFont ? fontManager.getRenderFont(frontFont, frontFontSize) : `${frontFontSize}px Arial`;
         ctx.textBaseline = 'middle';
         
-        const frontY = renderY + keyHeight - 3;
-        const padding = 5;
+        const frontY = renderY + keyHeight - 3 * legendScale;
+        const padding = 5 * legendScale;
         
         // Check if side-printed text should be centered (bit 2 of align)
         const centerSidePrinted = key.align !== undefined && (key.align & 0x04) !== 0;
@@ -1426,25 +1428,25 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
           const centerX = renderX + keyWidth / 2;
           
           // Draw main label
-          ctx.font = 'bold 16px system-ui';
+          ctx.font = `bold ${16 * legendScale}px system-ui`;
           ctx.fillStyle = isDarkMode ? '#888888' : '#666666';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           
           // Adjust vertical position based on whether we have shape text
           const centerY = key.rowLabelShape 
-            ? renderY + keyHeight / 2 - 8  // Move up if shape text present
+            ? renderY + keyHeight / 2 - 8 * legendScale  // Move up if shape text present
             : renderY + keyHeight / 2;      // Center if no shape text
           ctx.fillText(label, centerX, centerY);
           
           // Draw shape text if specified
           if (key.rowLabelShape) {
-            ctx.font = '11px system-ui';
+            ctx.font = `${11 * legendScale}px system-ui`;
             ctx.fillStyle = isDarkMode ? '#666666' : '#888888';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             const shapeText = key.rowLabelShape === 'convex' ? 'convex' : 'concave';
-            const shapeCenterY = renderY + keyHeight / 2 + 12; // Position below main label
+            const shapeCenterY = renderY + keyHeight / 2 + 12 * legendScale; // Position below main label
             ctx.fillText(shapeText, centerX, shapeCenterY);
           }
         }
@@ -1503,7 +1505,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
         
         
         // Convert KLE textSize (1-9) to actual font size using the formula: 6 + 2*textSize
-        const fontSize = 6 + 2 * textSizeValue;
+        const fontSize = (6 + 2 * textSizeValue) * legendScale;
         
         // Check for text color similarly
         let textColor = '#000000';
@@ -1687,7 +1689,7 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
                 }
 
                 // Draw the colored icon
-                ctx.drawImage(coloredIcon, iconX, iconY);
+                ctx.drawImage(coloredIcon, iconX, iconY, iconSize, iconSize);
                 currentX += iconSize;
               }
             } else {
@@ -1796,7 +1798,8 @@ const KeyboardCanvas = forwardRef<KeyboardCanvasRef, KeyboardCanvasProps>(({ wid
         ctx.save();
         // Use the same font as other labels
         const centerFont = key.font || '';
-        ctx.font = centerFont ? fontManager.getRenderFont(centerFont, 12) : '12px Arial';
+        const centerFontSize = 12 * legendScale;
+        ctx.font = centerFont ? fontManager.getRenderFont(centerFont, centerFontSize) : `${centerFontSize}px Arial`;
         // Use the same color as other labels
         ctx.fillStyle = '#000000';
         ctx.textAlign = 'center';

@@ -43,7 +43,7 @@ export function getKeyboardRenderBounds(
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  const keyInset = 1;
+  const keyInset = unitSize / 54;
 
   for (const key of keys) {
     const x = Math.round(key.x * unitSize + keyInset);
