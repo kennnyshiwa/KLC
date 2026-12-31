@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import {
   Undo2,
@@ -60,6 +60,7 @@ const SelectionModeIcon: React.FC<{ mode: 'touch' | 'enclose' }> = ({ mode }) =>
 const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
   const [activeColorMenu, setActiveColorMenu] = React.useState<'GMK' | 'ABS' | 'PBT' | null>(null);
   const [showMirrorModal, setShowMirrorModal] = React.useState(false);
+  const [showModesMenu, setShowModesMenu] = React.useState(false);
   const [showBottomRowMenu, setShowBottomRowMenu] = React.useState(false);
   const [pinnedBottomRowTarget, setPinnedBottomRowTarget] = React.useState<BottomRowTargetDetection | null>(null);
   const [rowLabelResult, setRowLabelResult] = React.useState<string | null>(null);
@@ -279,6 +280,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
       if (toolbarContainerRef.current && !toolbarContainerRef.current.contains(event.target as globalThis.Node)) {
         setActiveColorMenu(null);
         setShowBottomRowMenu(false);
+      setShowModesMenu(false);
       }
     };
 
@@ -318,14 +320,46 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
     insertKeysAfterKey(plan.insertAfterKeyId, plan.appendedKeys);
   };
 
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const action = (e as CustomEvent).detail?.action as string | undefined;
+      if (action === 'open-mirror') setShowMirrorModal(true);
+      else if (action === 'open-bottom-row') setShowBottomRowMenu(true);
+      else if (action === 'toggle-snap') {
+        const cur = useKeyboardStore.getState().editorSettings.snapToGrid;
+        updateEditorSettings({ snapToGrid: !cur });
+      } else if (action === 'toggle-stabs') {
+        const cur = useKeyboardStore.getState().editorSettings.showStabilizerPositions;
+        updateEditorSettings({ showStabilizerPositions: !cur });
+      } else if (action === 'toggle-krk') {
+        const cur = useKeyboardStore.getState().editorSettings.krkMode;
+        updateEditorSettings({ krkMode: !cur });
+      } else if (action === 'toggle-rows') {
+        handleAutoLabelRows();
+      } else if (action === 'toggle-size') {
+        handleToggleKeySize();
+      } else if (action === 'toggle-vial') {
+        handleToggleVialMode();
+      }
+    };
+    window.addEventListener('klc:editor-action', handler);
+    return () => window.removeEventListener('klc:editor-action', handler);
+  });
+
+  const activeModesCount =
+    (editorSettings.krkMode ? 1 : 0) +
+    (rowsApplied ? 1 : 0) +
+    (editorSettings.showKeySize ? 1 : 0) +
+    (editorSettings.vialMode ? 1 : 0);
+
   return (
     <div className="toolbar-container" ref={toolbarContainerRef}>
       <div className="toolbar">
         <div className="toolbar-group">
-          <button onClick={undo} className="toolbar-btn" title="Undo (Ctrl+Z)">
+          <button onClick={undo} className="toolbar-btn" title="Undo (Ctrl+Z)" aria-label="Undo">
             <Undo2 size={18} />
           </button>
-          <button onClick={redo} className="toolbar-btn" title="Redo (Ctrl+Y)">
+          <button onClick={redo} className="toolbar-btn" title="Redo (Ctrl+Y)" aria-label="Redo">
             <Redo2 size={18} />
           </button>
         </div>
@@ -338,7 +372,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
             onClick={handleDuplicate}
             className="toolbar-btn"
             disabled={selectedKeys.size === 0}
-            title="Duplicate Selected"
+            title="Duplicate Selected" aria-label="Duplicate Selected"
           >
             <Copy size={18} />
           </button>
@@ -346,7 +380,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
             onClick={handleDelete}
             className="toolbar-btn"
             disabled={selectedKeys.size === 0}
-            title="Delete Selected"
+            title="Delete Selected" aria-label="Delete Selected"
           >
             <Trash2 size={18} />
           </button>
@@ -355,16 +389,16 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
         <div className="toolbar-separator" />
         
         <div className="toolbar-group">
-          <button onClick={clearSelection} className="toolbar-btn" title="Clear Selection">
+          <button onClick={clearSelection} className="toolbar-btn" title="Clear Selection" aria-label="Clear Selection">
             <Maximize2 size={18} />
           </button>
-          <button onClick={selectAll} className="toolbar-btn" title="Select All (Ctrl+A)">
+          <button onClick={selectAll} className="toolbar-btn" title="Select All (Ctrl+A)" aria-label="Select All">
             <Clipboard size={18} />
           </button>
           <button 
             onClick={() => setMultiSelectMode(!multiSelectMode)} 
             className={`toolbar-btn ${multiSelectMode ? 'active' : ''}`}
-            title="Multi-select Mode (for touch devices)"
+            title="Multi-select Mode (for touch devices)" aria-label="Multi-select Mode"
           >
             <MousePointer2 size={18} />
           </button>
@@ -373,14 +407,12 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
               selectionMode: editorSettings.selectionMode === 'touch' ? 'enclose' : 'touch' 
             })} 
             className="toolbar-btn toolbar-btn-with-text"
-            title={editorSettings.selectionMode === 'touch' 
-              ? "Touch Mode: Select keys that touch selection box (Click for Enclose mode)" 
-              : "Enclose Mode: Select only fully enclosed keys (Click for Touch mode)"}
+            title={editorSettings.selectionMode === 'touch' ? "Selection Box: Touching (selects keys touched by box; click for Enclosed)" : "Selection Box: Enclosed (selects only fully enclosed keys; click for Touching)"} aria-label={editorSettings.selectionMode === 'touch' ? "Selection box mode: Touching" : "Selection box mode: Enclosed"}
             style={{ minWidth: '80px', gap: '4px' }}
           >
             <SelectionModeIcon mode={editorSettings.selectionMode || 'touch'} />
             <span style={{ fontSize: '11px' }}>
-              {editorSettings.selectionMode === 'touch' ? 'Touch' : 'Enclose'}
+              {editorSettings.selectionMode === 'touch' ? 'Touching' : 'Enclosed'}
             </span>
           </button>
         </div>
@@ -391,14 +423,14 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
           <button 
             onClick={toggleSnap} 
             className={`toolbar-btn ${editorSettings.snapToGrid ? 'active' : ''}`}
-            title="Toggle Snap to Grid"
+            title="Toggle Snap to Grid" aria-label="Toggle Snap to Grid"
           >
             Snap
           </button>
           <button 
             onClick={() => updateEditorSettings({ showStabilizerPositions: !editorSettings.showStabilizerPositions })} 
             className={`toolbar-btn ${editorSettings.showStabilizerPositions ? 'active' : ''}`}
-            title="Show Stabilizer Positions"
+            title="Show Stabilizer Positions" aria-label="Show Stabilizer Positions"
           >
             Stabs
           </button>
@@ -494,45 +526,75 @@ const Toolbar: React.FC<ToolbarProps> = ({ getStage }) => {
               </div>
             )}
           </div>
-          <button
-            onClick={() => {
-              const newKrkMode = !editorSettings.krkMode;
-              updateEditorSettings({ krkMode: newKrkMode });
-            }}
-            className={`toolbar-btn ${editorSettings.krkMode ? 'active' : ''}`}
-            title="Enable KRK mode (adds row position data)"
-          >
-            KRK
-          </button>
-          <button
-            onClick={handleAutoLabelRows}
-            className={`toolbar-btn ${rowsApplied ? 'active' : ''}`}
-            title="Add visible row-label decals and KRK positions to unambiguous physical rows"
-            aria-pressed={rowsApplied}
-          >
-            Rows
-          </button>
-          <button
-            onClick={handleToggleKeySize}
-            className={`toolbar-btn ${editorSettings.showKeySize ? 'active' : ''}`}
-            title="Toggle generated size labels on physical keys"
-          >
-            Size
-          </button>
-          <button
-            onClick={handleToggleVialMode}
-            className={`toolbar-btn ${editorSettings.vialMode ? 'active' : ''}`}
-            title="Toggle Vial matrix position labels (replaces all legends)"
-          >
-            Vial
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowModesMenu((cur) => !cur)}
+              className={`toolbar-btn toolbar-btn-with-text toolbar-dropdown-btn ${showModesMenu || activeModesCount > 0 ? 'active' : ''}`}
+              title="Specialist labeling & export modes (KRK, Rows, Size, Vial)"
+              aria-label="Modes"
+              aria-expanded={showModesMenu}
+              data-testid="toolbar-modes-btn"
+            >
+              <span>Modes{activeModesCount > 0 ? ` (${activeModesCount})` : ''}</span>
+              <ChevronDown size={12} />
+            </button>
+            {showModesMenu && (
+              <div className="menu-dropdown toolbar-modes-dropdown" data-testid="toolbar-modes-menu">
+                <button
+                  type="button"
+                  className={`menu-dropdown-item toolbar-mode-item ${editorSettings.krkMode ? 'active' : ''}`}
+                  onClick={() => updateEditorSettings({ krkMode: !editorSettings.krkMode })}
+                >
+                  <span className="toolbar-mode-title">
+                    KRK Mode {editorSettings.krkMode ? '✓' : ''}
+                  </span>
+                  <span className="toolbar-mode-desc">Use KRK row-position codes (K1, K2…) instead of profile</span>
+                </button>
+                <button
+                  type="button"
+                  className={`menu-dropdown-item toolbar-mode-item ${rowsApplied ? 'active' : ''}`}
+                  onClick={() => {
+                    handleAutoLabelRows();
+                    setShowModesMenu(false);
+                  }}
+                >
+                  <span className="toolbar-mode-title">
+                    Auto Row Labels {rowsApplied ? '✓' : ''}
+                  </span>
+                  <span className="toolbar-mode-desc">Add R1–R5 row decals to unambiguous physical rows</span>
+                </button>
+                <button
+                  type="button"
+                  className={`menu-dropdown-item toolbar-mode-item ${editorSettings.showKeySize ? 'active' : ''}`}
+                  onClick={handleToggleKeySize}
+                >
+                  <span className="toolbar-mode-title">
+                    Show Key Sizes {editorSettings.showKeySize ? '✓' : ''}
+                  </span>
+                  <span className="toolbar-mode-desc">Display generated unit widths (1.25, 2.25…) on keys &gt; 1u</span>
+                </button>
+                <button
+                  type="button"
+                  className={`menu-dropdown-item toolbar-mode-item ${editorSettings.vialMode ? 'active' : ''}`}
+                  onClick={handleToggleVialMode}
+                >
+                  <span className="toolbar-mode-title">
+                    Vial Matrix Mode {editorSettings.vialMode ? '✓' : ''}
+                  </span>
+                  <span className="toolbar-mode-desc">Assign row,col matrix labels for Vial firmware export</span>
+                </button>
+              </div>
+            )}
+          </div>
           <button
             onClick={() => setShowMirrorModal(true)}
-            className="toolbar-btn"
+            className="toolbar-btn toolbar-btn-with-text"
             disabled={selectedKeys.size === 0}
             title="Mirror Selected Keys"
+            aria-label="Mirror Selected Keys"
           >
-            <FlipVertical size={18} />
+            <FlipVertical size={16} />
+            <span>Mirror</span>
           </button>
         </div>
         {rowLabelResult && (

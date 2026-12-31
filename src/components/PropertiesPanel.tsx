@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { Key, KeyProfile } from '../types';
-import { ChevronDown, ChevronRight, ChevronLeft, Type, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronLeft, Type, Plus, X, Search } from 'lucide-react';
+import { KEY_TEMPLATES, findKeyTemplate, templateToShapeChanges } from '../constants/keyTemplates';
 import { dismissHint, HINT_FIRST_SELECT_KEY, isHintDismissed } from './tour/tourStorage';
 import { calculateNewPositionForRotationCenter } from '../utils/rotationUtils';
 import ColorPicker from './ColorPicker';
@@ -55,9 +56,11 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
     legends: true,
     legendStyle: true,
     appearance: true,
+    keyType: true,
     advanced: false,
     rowLabel: true,
   });
+  const [propertySearch, setPropertySearch] = useState('');
   const [showCharPicker, setShowCharPicker] = useState(false);
   const [firstSelectHintDismissed, setFirstSelectHintDismissed] = useState(() =>
     isHintDismissed(HINT_FIRST_SELECT_KEY)
@@ -103,6 +106,63 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
     // Reset active legend field when selection changes
     setActiveLegendField(null);
   }, [firstKey?.id, firstKey?.x, firstKey?.y]);
+
+  // Auto-collapse Layout Info when keys are selected so key properties sit at the top
+  useEffect(() => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      keyboard: selectedKeys.size === 0,
+    }));
+  }, [selectedKeys.size === 0]);
+
+  const handleChangeShape = (templateName: string) => {
+    const template = findKeyTemplate(templateName);
+    if (!template || selectedKeysList.length === 0) return;
+    const changes = templateToShapeChanges(template);
+    const updates = selectedKeysList.map((key) => ({
+      id: key.id,
+      changes: { ...changes },
+    }));
+    updateKeys(updates);
+    saveToHistory();
+  };
+
+  const normalizedSearch = propertySearch.trim().toLowerCase();
+  const sectionMatches = (_key: string, keywords: string) => {
+    if (!normalizedSearch) return true;
+    return keywords.toLowerCase().includes(normalizedSearch);
+  };
+  const isSectionOpen = (section: keyof typeof expandedSections) =>
+    Boolean(normalizedSearch) || expandedSections[section];
+
+  // Programmatic focus from Cmd-K Command Palette
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail as
+        | { section?: keyof typeof expandedSections | 'rotation'; selector?: string }
+        | undefined;
+      if (!detail) return;
+      setPropertySearch('');
+      if (detail.section === 'rotation') {
+        setIsRotationSectionExpanded(true);
+      } else if (detail.section) {
+        setExpandedSections((prev) => ({ ...prev, [detail.section!]: true }));
+      }
+      if (detail.selector) {
+        window.setTimeout(() => {
+          const el = document.querySelector(detail.selector!) as HTMLElement | null;
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (typeof (el as HTMLInputElement).focus === 'function') {
+              (el as HTMLInputElement).focus();
+            }
+          }
+        }, 80);
+      }
+    };
+    window.addEventListener('klc:focus-property', handler);
+    return () => window.removeEventListener('klc:focus-property', handler);
+  }, [setIsRotationSectionExpanded]);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({
@@ -523,15 +583,38 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
           </button>
         )}
       </div>
+      <div className="properties-search-box">
+        <Search size={14} className="properties-search-icon" />
+        <input
+          type="text"
+          className="properties-search-input"
+          placeholder="Search properties (ISO, nub, ghost, font...)"
+          aria-label="Search properties"
+          data-testid="properties-search"
+          value={propertySearch}
+          onChange={(e) => setPropertySearch(e.target.value)}
+        />
+        {propertySearch && (
+          <button
+            type="button"
+            className="properties-search-clear"
+            aria-label="Clear property search"
+            onClick={() => setPropertySearch('')}
+          >
+            <X size={13} />
+          </button>
+        )}
+      </div>
       
-      
+      {selectedKeysList.length === 0 && (
+        <>
       {/* Keyboard Properties */}
       <div className="property-section">
         <div className="section-header" onClick={() => toggleSection('keyboard')}>
-          {expandedSections.keyboard ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          <span>Keyboard</span>
+          {isSectionOpen('keyboard') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          <span>Layout Info</span>
         </div>
-        {expandedSections.keyboard && (
+        {isSectionOpen('keyboard') && (
           <div className="section-content">
             <div className="property-row">
               <label>Name</label>
@@ -723,6 +806,9 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
         </div>
       )}
 
+        </>
+      )}
+
       {selectedKeysList.length === 0 ? (
         <div className="no-selection" data-testid="no-selection-hint">
           <p>No keys selected</p>
@@ -755,342 +841,15 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
             {isEncoder && <span className="encoder-indicator"> (Rotary Encoder)</span>}
           </div>
 
-          {/* Position Properties */}
-          <div className="property-section">
-            <div className="section-header" onClick={() => toggleSection('position')}>
-              {expandedSections.position ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Position</span>
-            </div>
-            {expandedSections.position && firstKey && (
-              <div className="section-content">
-                <div className="property-row-dual">
-                  <div className="property-field">
-                    <label>X</label>
-                    <input
-                      type="number"
-                      value={localX}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setLocalX(value);
-                        if (value !== '' && !isNaN(parseFloat(value))) {
-                          handleKeyUpdate('x', parseFloat(value));
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const value = e.target.value;
-                        if (value === '' || isNaN(parseFloat(value))) {
-                          alert('X position must be a valid number.');
-                          setLocalX(firstKey.x.toString());
-                        }
-                      }}
-                      step="0.25"
-                    />
-                  </div>
-                  <div className="property-field">
-                    <label>Y</label>
-                    <input
-                      type="number"
-                      value={localY}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setLocalY(value);
-                        if (value !== '' && !isNaN(parseFloat(value))) {
-                          handleKeyUpdate('y', parseFloat(value));
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const value = e.target.value;
-                        if (value === '' || isNaN(parseFloat(value))) {
-                          alert('Y position must be a valid number.');
-                          setLocalY(firstKey.y.toString());
-                        }
-                      }}
-                      step="0.25"
-                    />
-                  </div>
-                </div>
-                {/* Rotation properties moved to dedicated section */}
-              </div>
-            )}
-          </div>
-
-          {/* Rotation Properties - Hidden for row labels, LEDs, and encoders */}
-          {!isRowLabel && !isLED && !isEncoder && (
-          <div className="property-section" data-tour="properties-rotation">
-            <div className="section-header" onClick={() => setIsRotationSectionExpanded(!isRotationSectionExpanded)}>
-              {isRotationSectionExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Rotation</span>
-            </div>
-            {isRotationSectionExpanded && firstKey && (
-              <div className="section-content">
-                <div className="property-row">
-                  <label>Angle (degrees)</label>
-                  <input
-                    type="number"
-                    value={firstKey.rotation_angle || 0}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      if (value !== '') {
-                        handleKeyUpdate('rotation_angle', parseFloat(value));
-                      }
-                    }}
-                    step="15"
-                    min="-180"
-                    max="180"
-                  />
-                </div>
-                
-                <div className="property-row">
-                  <label>Rotation Center</label>
-                  <select
-                    value={getRotationMode()}
-                    onChange={(e) => handleRotationModeChange(e.target.value)}
-                  >
-                    <option value="key-center">Key Center</option>
-                    {selectedKeysList.length > 1 && (
-                      <option value="group-center">Selection Center</option>
-                    )}
-                    <option value="custom">Custom Point</option>
-                  </select>
-                </div>
-                
-                {getRotationMode() === 'custom' && (
-                  <div className="property-row-dual">
-                    <div className="property-field">
-                      <label>Center X</label>
-                      <input
-                        type="number"
-                        value={firstKey.rotation_x !== undefined ? firstKey.rotation_x : ''}
-                        placeholder={(firstKey.x + firstKey.width / 2).toFixed(2)}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === '') {
-                            // Allow clearing to 0
-                            handleKeyUpdate('rotation_x', 0);
-                          } else {
-                            const numValue = parseFloat(value);
-                            if (!isNaN(numValue)) {
-                              handleKeyUpdate('rotation_x', numValue);
-                            }
-                          }
-                        }}
-                        step="0.25"
-                      />
-                    </div>
-                    <div className="property-field">
-                      <label>Center Y</label>
-                      <input
-                        type="number"
-                        value={firstKey.rotation_y !== undefined ? firstKey.rotation_y : ''}
-                        placeholder={(firstKey.y + firstKey.height / 2).toFixed(2)}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === '') {
-                            // Allow clearing to 0
-                            handleKeyUpdate('rotation_y', 0);
-                          } else {
-                            const numValue = parseFloat(value);
-                            if (!isNaN(numValue)) {
-                              handleKeyUpdate('rotation_y', numValue);
-                            }
-                          }
-                        }}
-                        step="0.25"
-                      />
-                    </div>
-                  </div>
-                )}
-                
-                <div className="property-row">
-                  <button 
-                    className="btn btn-sm btn-secondary"
-                    onClick={() => handleSetRotationPoint()}
-                  >
-                    Set Rotation Point Visually
-                  </button>
-                </div>
-                
-                {firstKey.rotation_angle !== undefined && firstKey.rotation_angle !== 0 && (
-                  <div className="property-row">
-                    <button 
-                      className="btn btn-sm btn-danger"
-                      onClick={() => {
-                        const updates = selectedKeysList.map(key => ({
-                          id: key.id,
-                          changes: { 
-                            rotation_angle: undefined,
-                            rotation_x: undefined,
-                            rotation_y: undefined
-                          }
-                        }));
-                        updateKeys(updates);
-                        saveToHistory();
-                      }}
-                    >
-                      Clear Rotation
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* Size Properties - Hidden for row labels, LEDs, and encoders */}
-          {!isRowLabel && !isLED && !isEncoder && (
-          <div className="property-section" data-tour="properties-size">
-            <div className="section-header" onClick={() => toggleSection('size')}>
-              {expandedSections.size ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Size</span>
-            </div>
-            {expandedSections.size && firstKey && (
-              <div className="section-content">
-                <div className="property-row-dual">
-                  <div className="property-field">
-                    <label>Width</label>
-                    <input
-                      type="number"
-                      value={firstKey.width}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        if (value !== '') {
-                          handleKeyUpdate('width', parseFloat(value));
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const value = e.target.value;
-                        if (value === '' || parseFloat(value) <= 0) {
-                          alert('Width must be greater than 0. Reverting to previous value.');
-                          e.target.value = firstKey.width.toString();
-                        }
-                      }}
-                      step="0.25"
-                      min="0.25"
-                    />
-                  </div>
-                  <div className="property-field">
-                    <label>Height</label>
-                    <input
-                      type="number"
-                      value={firstKey.height}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        if (value !== '') {
-                          handleKeyUpdate('height', parseFloat(value));
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const value = e.target.value;
-                        if (value === '' || parseFloat(value) <= 0) {
-                          alert('Height must be greater than 0. Reverting to previous value.');
-                          e.target.value = firstKey.height.toString();
-                        }
-                      }}
-                      step="0.25"
-                      min="0.25"
-                    />
-                  </div>
-                </div>
-                {/* Advanced Size Options - Special Keys */}
-                <div className="property-subsection" style={{ marginTop: '12px' }}>
-                  <div 
-                    className="subsection-header" 
-                    onClick={() => toggleSection('sizeAdvanced')}
-                    style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '4px', 
-                      cursor: 'pointer',
-                      padding: '4px 0',
-                      userSelect: 'none'
-                    }}
-                  >
-                    {expandedSections.sizeAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                    <span style={{ fontSize: '12px', color: '#888' }}>Advanced (Special Keys)</span>
-                  </div>
-                  {expandedSections.sizeAdvanced && (
-                    <>
-                      <div className="property-row">
-                        <p className="hint" style={{ fontSize: '11px', marginBottom: '8px' }}>
-                          Create custom special keys like ISO Enter or Big Ass Enter by defining a secondary rectangle.
-                        </p>
-                      </div>
-                      <div className="property-row-dual">
-                        <div className="property-field">
-                          <label>X2 Offset</label>
-                          <input
-                            type="number"
-                            value={firstKey.x2 || 0}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value !== '') {
-                                handleKeyUpdate('x2', parseFloat(value));
-                              }
-                            }}
-                            step="0.25"
-                          />
-                        </div>
-                        <div className="property-field">
-                          <label>Y2 Offset</label>
-                          <input
-                            type="number"
-                            value={firstKey.y2 || 0}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value !== '') {
-                                handleKeyUpdate('y2', parseFloat(value));
-                              }
-                            }}
-                            step="0.25"
-                          />
-                        </div>
-                      </div>
-                      <div className="property-row-dual">
-                        <div className="property-field">
-                          <label>Width2</label>
-                          <input
-                            type="number"
-                            value={firstKey.width2 || 0}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value !== '') {
-                                handleKeyUpdate('width2', parseFloat(value));
-                              }
-                            }}
-                            step="0.25"
-                          />
-                        </div>
-                        <div className="property-field">
-                          <label>Height2</label>
-                          <input
-                            type="number"
-                            value={firstKey.height2 || 0}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value !== '') {
-                                handleKeyUpdate('height2', parseFloat(value));
-                              }
-                            }}
-                            step="0.25"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
+          {sectionMatches('legends', 'legends text label tl tc tr ml mc mr bl bc br icon character picker mass move front legends side print font arial trashcons gorton size color rotation style') && (<>
           {/* Legend Properties - Hidden for row labels, LEDs, and encoders */}
           {!isRowLabel && !isLED && !isEncoder && (
           <div className="property-section" data-tour="properties-legends">
             <div className="section-header" onClick={() => toggleSection('legends')}>
-              {expandedSections.legends ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              {isSectionOpen('legends') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
               <span>Legends</span>
             </div>
-            {expandedSections.legends && firstKey && (
+            {isSectionOpen('legends') && firstKey && (
               <div className="section-content" onClick={(e) => {
                 // Clear active legend field if clicking outside a legend field
                 if ((e.target as HTMLElement).closest('.legend-field') === null) {
@@ -1373,83 +1132,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
                   <p className="help-text">
                     Select a legend field to add icons from the dropdown
                   </p>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* Appearance Properties - Hidden for row labels, shown for LEDs for color */}
-          {!isRowLabel && (
-          <div className="property-section" data-tour="properties-appearance">
-            <div className="section-header" onClick={() => toggleSection('appearance')}>
-              {expandedSections.appearance ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Appearance</span>
-            </div>
-            {expandedSections.appearance && firstKey && (
-              <div className="section-content">
-                <ColorPicker
-                  value={firstKey.color || '#f9f9f9'}
-                  onChange={(color) => handleKeyUpdate('color', color)}
-                />
-                {selectedKeysList.every(key => !key.decal && key.profile !== 'LED' && key.profile !== 'ENCODER') && (
-                  <>
-                    <div className="property-row checkbox-row">
-                      <label>
-                        <input
-                          type="checkbox"
-                          ref={input => { if (input) input.indeterminate = selectedKeysList.some(key => !!key.diagonalColor) && !selectedKeysList.every(key => !!key.diagonalColor); }}
-                          checked={selectedKeysList.every(key => !!key.diagonalColor)}
-                          aria-checked={selectedKeysList.some(key => !!key.diagonalColor) && !selectedKeysList.every(key => !!key.diagonalColor) ? 'mixed' : selectedKeysList.every(key => !!key.diagonalColor)}
-                          onChange={(event) => {
-                            updateKeys(selectedKeysList.map(key => ({
-                              id: key.id,
-                              changes: { diagonalColor: event.target.checked ? (key.diagonalColor || '#808080') : undefined },
-                            })));
-                          }}
-                        />
-                        Diagonal color
-                      </label>
-                    </div>
-                    {selectedKeysList.some(key => !!key.diagonalColor) && (
-                      <fieldset style={{ border: 0, padding: 0, minWidth: 0 }}>
-                        <legend>Second color</legend>
-                        <ColorPicker
-                          value={firstKey.diagonalColor || '#808080'}
-                          onChange={color => updateKeys(selectedKeysList.map(key => ({ id: key.id, changes: { diagonalColor: color } })))}
-                        />
-                        <div className="property-row">
-                          <label htmlFor="diagonal-direction">Split direction</label>
-                          <select id="diagonal-direction" value={firstKey.diagonalDirection || '/'}
-                            onChange={event => updateKeys(selectedKeysList.map(key => ({ id: key.id, changes: { diagonalDirection: event.target.value as Key['diagonalDirection'] } })))}>
-                            <option value="/">/ — rising</option>
-                            <option value={'\\'}>\ — falling</option>
-                          </select>
-                        </div>
-                      </fieldset>
-                    )}
-                  </>
-                )}
-                <div className="property-row">
-                  <label>{editorSettings.krkMode ? 'Row Position' : 'Profile'}</label>
-                  {editorSettings.krkMode ? (
-                    <input
-                      type="text"
-                      value={firstKey.rowPosition || ''}
-                      onChange={(e) => handleKeyUpdate('rowPosition', e.target.value)}
-                      placeholder="e.g., K1, K2, K3..."
-                    />
-                  ) : (
-                    <select
-                      value={firstKey.profile || 'DCS'}
-                      onChange={(e) => handleKeyUpdate('profile', e.target.value as KeyProfile)}
-                    >
-                      {PROFILES.map(profile => (
-                        <option key={profile} value={profile}>{profile}</option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                <div className="property-subsection-divider" />
                 <div className="property-row">
                   <label>Front Legends</label>
                   <div className="legends-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
@@ -1488,125 +1171,7 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
                     />
                   </div>
                 </div>
-                <div className="property-row checkbox-row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={firstKey.stepped || false}
-                      onChange={(e) => handleKeyUpdate('stepped', e.target.checked)}
-                    />
-                    Stepped
-                  </label>
-                </div>
-                <div className="property-row checkbox-row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={firstKey.steppedCenter || false}
-                      onChange={(e) => handleKeyUpdate('steppedCenter', e.target.checked)}
-                    />
-                    Center Stepped
-                  </label>
-                </div>
-                <div className="property-row">
-                  <label>Homing Nub</label>
-                  <select 
-                    value={(() => {
-                      if (!firstKey.nub) return 'none';
-                      const frontLegend = firstKey.frontLegends?.[1]?.toLowerCase();
-                      if (frontLegend === 'bar') return 'bar';
-                      if (frontLegend === 'scoop') return 'scoop';
-                      return 'none';
-                    })()}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      const updates = selectedKeysList.map(key => {
-                        if (value === 'none') {
-                          // Clear center front legend
-                          const newFrontLegends = [...(key.frontLegends || ['', '', ''])];
-                          newFrontLegends[1] = '';
-                          return {
-                            id: key.id,
-                            changes: { nub: false, frontLegends: newFrontLegends }
-                          };
-                        } else {
-                          // Set center front legend based on selection
-                          const newFrontLegends = [...(key.frontLegends || ['', '', ''])];
-                          newFrontLegends[1] = value === 'scoop' ? 'Scoop' : 'Bar';
-                          return {
-                            id: key.id,
-                            changes: { nub: true, frontLegends: newFrontLegends }
-                          };
-                        }
-                      });
-                      updateKeys(updates);
-                      saveToHistory();
-                    }}
-                  >
-                    <option value="none">None</option>
-                    <option value="scoop">Scoop</option>
-                    <option value="bar">Bar</option>
-                  </select>
-                </div>
-                <div className="property-row checkbox-row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={firstKey.ghost || false}
-                      onChange={(e) => handleKeyUpdate('ghost', e.target.checked)}
-                    />
-                    Ghost Key
-                  </label>
-                </div>
-                <div className="property-row checkbox-row">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={firstKey.decal || false}
-                      onChange={(e) => handleDecalUpdate(e.target.checked)}
-                    />
-                    Decal
-                  </label>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* Row Label Properties - Only shown for row labels */}
-          {isRowLabel && (
-          <div className="property-section">
-            <div className="section-header" onClick={() => toggleSection('rowLabel')}>
-              {expandedSections.rowLabel ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Row Label</span>
-            </div>
-            {expandedSections.rowLabel && firstKey && (
-              <div className="section-content">
-                <div className="property-row">
-                  <label>Shape</label>
-                  <select
-                    value={firstKey.rowLabelShape || ''}
-                    onChange={(e) => handleKeyUpdate('rowLabelShape', e.target.value || undefined)}
-                  >
-                    <option value="">None</option>
-                    <option value="convex">Convex</option>
-                    <option value="concave">Concave</option>
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
-          )}
-
-          {/* Legend Style Properties - Hidden for row labels */}
-          {!isRowLabel && (
-          <div className="property-section">
-            <div className="section-header" onClick={() => toggleSection('legendStyle')}>
-              {expandedSections.legendStyle ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span>Legend Style</span>
-            </div>
-            {expandedSections.legendStyle && firstKey && (
-              <div className="section-content">
+                <div className="property-subsection-divider" />
                 {/* Font selection */}
                 <div className="property-row">
                   <label>Font</label>
@@ -1713,12 +1278,788 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
                     </div>
                   );
                 })}
+                </div>
               </div>
             )}
           </div>
           )}
+
+          </>)}
+
+          {sectionMatches('size', 'size shape width height change shape iso enter bae big ass stepped caps encoder led secondary rectangle x2 y2 width2 height2 special keys advanced') && (<>
+          {/* Size Properties - Hidden for row labels, LEDs, and encoders */}
+          {!isRowLabel && !isLED && !isEncoder && (
+          <div className="property-section" data-tour="properties-size">
+            <div className="section-header" onClick={() => toggleSection('size')}>
+              {isSectionOpen('size') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Size &amp; Shape</span>
+            </div>
+            {isSectionOpen('size') && firstKey && (
+              <div className="section-content">
+                <div className="property-row-dual">
+                  <div className="property-field">
+                    <label>Width</label>
+                    <input
+                      type="number"
+                      value={firstKey.width}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value !== '') {
+                          handleKeyUpdate('width', parseFloat(value));
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value === '' || parseFloat(value) <= 0) {
+                          alert('Width must be greater than 0. Reverting to previous value.');
+                          e.target.value = firstKey.width.toString();
+                        }
+                      }}
+                      step="0.25"
+                      min="0.25"
+                    />
+                  </div>
+                  <div className="property-field">
+                    <label>Height</label>
+                    <input
+                      type="number"
+                      value={firstKey.height}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value !== '') {
+                          handleKeyUpdate('height', parseFloat(value));
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value === '' || parseFloat(value) <= 0) {
+                          alert('Height must be greater than 0. Reverting to previous value.');
+                          e.target.value = firstKey.height.toString();
+                        }
+                      }}
+                      step="0.25"
+                      min="0.25"
+                    />
+                  </div>
+                </div>
+                                <div className="property-row" data-testid="change-shape-row">
+                  <label htmlFor="change-shape-select">Change Shape</label>
+                  <select
+                    id="change-shape-select"
+                    data-testid="change-shape-select"
+                    defaultValue=""
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      if (!name) return;
+                      handleChangeShape(name);
+                      e.target.value = '';
+                    }}
+                  >
+                    <option value="">Apply a key shape template…</option>
+                    {Object.entries(KEY_TEMPLATES).map(([cat, templates]) => (
+                      <optgroup key={cat} label={cat}>
+                        {templates.map((t) => (
+                          <option key={t.name} value={t.name}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <p className="property-field-hint">
+                    Converts selected key(s) to ISO Enter, Stepped Caps, BAE, encoder, etc. while keeping position &amp; legends.
+                  </p>
+                </div>
+                {/* Advanced Size Options - Special Keys */}
+                <div className="property-subsection" style={{ marginTop: '12px' }}>
+                  <div 
+                    className="subsection-header" 
+                    onClick={() => toggleSection('sizeAdvanced')}
+                    style={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: '4px', 
+                      cursor: 'pointer',
+                      padding: '4px 0',
+                      userSelect: 'none'
+                    }}
+                  >
+                    {isSectionOpen('sizeAdvanced') ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    <span style={{ fontSize: '12px', color: '#888' }}>Advanced (Special Keys)</span>
+                  </div>
+                  {isSectionOpen('sizeAdvanced') && (
+                    <>
+                      <div className="property-row">
+                        <p className="hint" style={{ fontSize: '11px', marginBottom: '8px' }}>
+                          Create custom special keys like ISO Enter or Big Ass Enter by defining a secondary rectangle.
+                        </p>
+                      </div>
+                      <div className="property-row-dual">
+                        <div className="property-field">
+                          <label>X2 Offset</label>
+                          <input
+                            type="number"
+                            value={firstKey.x2 || 0}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value !== '') {
+                                handleKeyUpdate('x2', parseFloat(value));
+                              }
+                            }}
+                            step="0.25"
+                          />
+                        </div>
+                        <div className="property-field">
+                          <label>Y2 Offset</label>
+                          <input
+                            type="number"
+                            value={firstKey.y2 || 0}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value !== '') {
+                                handleKeyUpdate('y2', parseFloat(value));
+                              }
+                            }}
+                            step="0.25"
+                          />
+                        </div>
+                      </div>
+                      <div className="property-row-dual">
+                        <div className="property-field">
+                          <label>Width2</label>
+                          <input
+                            type="number"
+                            value={firstKey.width2 || 0}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value !== '') {
+                                handleKeyUpdate('width2', parseFloat(value));
+                              }
+                            }}
+                            step="0.25"
+                          />
+                        </div>
+                        <div className="property-field">
+                          <label>Height2</label>
+                          <input
+                            type="number"
+                            value={firstKey.height2 || 0}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value !== '') {
+                                handleKeyUpdate('height2', parseFloat(value));
+                              }
+                            }}
+                            step="0.25"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+
+          </>)}
+
+          {sectionMatches('position', 'position x y coordinates move location') && (<>
+          {/* Position Properties */}
+          <div className="property-section">
+            <div className="section-header" onClick={() => toggleSection('position')}>
+              {isSectionOpen('position') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Position</span>
+            </div>
+            {isSectionOpen('position') && firstKey && (
+              <div className="section-content">
+                <div className="property-row-dual">
+                  <div className="property-field">
+                    <label>X</label>
+                    <input
+                      type="number"
+                      value={localX}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setLocalX(value);
+                        if (value !== '' && !isNaN(parseFloat(value))) {
+                          handleKeyUpdate('x', parseFloat(value));
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value === '' || isNaN(parseFloat(value))) {
+                          alert('X position must be a valid number.');
+                          setLocalX(firstKey.x.toString());
+                        }
+                      }}
+                      step="0.25"
+                    />
+                  </div>
+                  <div className="property-field">
+                    <label>Y</label>
+                    <input
+                      type="number"
+                      value={localY}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setLocalY(value);
+                        if (value !== '' && !isNaN(parseFloat(value))) {
+                          handleKeyUpdate('y', parseFloat(value));
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const value = e.target.value;
+                        if (value === '' || isNaN(parseFloat(value))) {
+                          alert('Y position must be a valid number.');
+                          setLocalY(firstKey.y.toString());
+                        }
+                      }}
+                      step="0.25"
+                    />
+                  </div>
+                </div>
+                {/* Rotation properties moved to dedicated section */}
+              </div>
+            )}
+          </div>
+
+          </>)}
+
+          {sectionMatches('rotation', 'rotation angle degrees center pivot custom point visual split ergo') && (<>
+          {/* Rotation Properties - Hidden for row labels, LEDs, and encoders */}
+          {!isRowLabel && !isLED && !isEncoder && (
+          <div className="property-section" data-tour="properties-rotation">
+            <div className="section-header" onClick={() => setIsRotationSectionExpanded(!isRotationSectionExpanded)}>
+              {isRotationSectionExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Rotation</span>
+            </div>
+            {(Boolean(normalizedSearch) || isRotationSectionExpanded) && firstKey && (
+              <div className="section-content">
+                <div className="property-row">
+                  <label>Angle (degrees)</label>
+                  <input
+                    type="number"
+                    value={firstKey.rotation_angle || 0}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value !== '') {
+                        handleKeyUpdate('rotation_angle', parseFloat(value));
+                      }
+                    }}
+                    step="15"
+                    min="-180"
+                    max="180"
+                  />
+                </div>
+                
+                <div className="property-row">
+                  <label>Rotation Center</label>
+                  <select
+                    value={getRotationMode()}
+                    onChange={(e) => handleRotationModeChange(e.target.value)}
+                  >
+                    <option value="key-center">Key Center</option>
+                    {selectedKeysList.length > 1 && (
+                      <option value="group-center">Selection Center</option>
+                    )}
+                    <option value="custom">Custom Point</option>
+                  </select>
+                </div>
+                
+                {getRotationMode() === 'custom' && (
+                  <div className="property-row-dual">
+                    <div className="property-field">
+                      <label>Center X</label>
+                      <input
+                        type="number"
+                        value={firstKey.rotation_x !== undefined ? firstKey.rotation_x : ''}
+                        placeholder={(firstKey.x + firstKey.width / 2).toFixed(2)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            // Allow clearing to 0
+                            handleKeyUpdate('rotation_x', 0);
+                          } else {
+                            const numValue = parseFloat(value);
+                            if (!isNaN(numValue)) {
+                              handleKeyUpdate('rotation_x', numValue);
+                            }
+                          }
+                        }}
+                        step="0.25"
+                      />
+                    </div>
+                    <div className="property-field">
+                      <label>Center Y</label>
+                      <input
+                        type="number"
+                        value={firstKey.rotation_y !== undefined ? firstKey.rotation_y : ''}
+                        placeholder={(firstKey.y + firstKey.height / 2).toFixed(2)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            // Allow clearing to 0
+                            handleKeyUpdate('rotation_y', 0);
+                          } else {
+                            const numValue = parseFloat(value);
+                            if (!isNaN(numValue)) {
+                              handleKeyUpdate('rotation_y', numValue);
+                            }
+                          }
+                        }}
+                        step="0.25"
+                      />
+                    </div>
+                  </div>
+                )}
+                
+                <div className="property-row">
+                  <button 
+                    className="btn btn-sm btn-secondary"
+                    onClick={() => handleSetRotationPoint()}
+                  >
+                    Set Rotation Point Visually
+                  </button>
+                </div>
+                
+                {firstKey.rotation_angle !== undefined && firstKey.rotation_angle !== 0 && (
+                  <div className="property-row">
+                    <button 
+                      className="btn btn-sm btn-danger"
+                      onClick={() => {
+                        const updates = selectedKeysList.map(key => ({
+                          id: key.id,
+                          changes: { 
+                            rotation_angle: undefined,
+                            rotation_x: undefined,
+                            rotation_y: undefined
+                          }
+                        }));
+                        updateKeys(updates);
+                        saveToHistory();
+                      }}
+                    >
+                      Clear Rotation
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          )}
+
+          </>)}
+
+          {sectionMatches('appearance', 'appearance color keycap gmk abs pbt diagonal split direction profile dcs dsa sa oem chicklet flat xda ma krk row position') && (<>
+          {/* Appearance Properties - Hidden for row labels, shown for LEDs for color */}
+          {!isRowLabel && (
+          <div className="property-section" data-tour="properties-appearance">
+            <div className="section-header" onClick={() => toggleSection('appearance')}>
+              {isSectionOpen('appearance') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Appearance</span>
+            </div>
+            {isSectionOpen('appearance') && firstKey && (
+              <div className="section-content">
+                <ColorPicker
+                  value={firstKey.color || '#f9f9f9'}
+                  onChange={(color) => handleKeyUpdate('color', color)}
+                />
+                {selectedKeysList.every(key => !key.decal && key.profile !== 'LED' && key.profile !== 'ENCODER') && (
+                  <>
+                    <div className="property-row checkbox-row">
+                      <label>
+                        <input
+                          type="checkbox"
+                          ref={input => { if (input) input.indeterminate = selectedKeysList.some(key => !!key.diagonalColor) && !selectedKeysList.every(key => !!key.diagonalColor); }}
+                          checked={selectedKeysList.every(key => !!key.diagonalColor)}
+                          aria-checked={selectedKeysList.some(key => !!key.diagonalColor) && !selectedKeysList.every(key => !!key.diagonalColor) ? 'mixed' : selectedKeysList.every(key => !!key.diagonalColor)}
+                          onChange={(event) => {
+                            updateKeys(selectedKeysList.map(key => ({
+                              id: key.id,
+                              changes: { diagonalColor: event.target.checked ? (key.diagonalColor || '#808080') : undefined },
+                            })));
+                          }}
+                        />
+                        Diagonal color
+                      </label>
+                    </div>
+                    {selectedKeysList.some(key => !!key.diagonalColor) && (
+                      <fieldset style={{ border: 0, padding: 0, minWidth: 0 }}>
+                        <legend>Second color</legend>
+                        <ColorPicker
+                          value={firstKey.diagonalColor || '#808080'}
+                          onChange={color => updateKeys(selectedKeysList.map(key => ({ id: key.id, changes: { diagonalColor: color } })))}
+                        />
+                        <div className="property-row">
+                          <label htmlFor="diagonal-direction">Split direction</label>
+                          <select id="diagonal-direction" value={firstKey.diagonalDirection || '/'}
+                            onChange={event => updateKeys(selectedKeysList.map(key => ({ id: key.id, changes: { diagonalDirection: event.target.value as Key['diagonalDirection'] } })))}>
+                            <option value="/">/ — rising</option>
+                            <option value={'\\'}>\ — falling</option>
+                          </select>
+                        </div>
+                      </fieldset>
+                    )}
+                  </>
+                )}
+                <div className="property-row">
+                  <label>{editorSettings.krkMode ? 'Row Position' : 'Profile'}</label>
+                  {editorSettings.krkMode ? (
+                    <input
+                      type="text"
+                      value={firstKey.rowPosition || ''}
+                      onChange={(e) => handleKeyUpdate('rowPosition', e.target.value)}
+                      placeholder="e.g., K1, K2, K3..."
+                    />
+                  ) : (
+                    <select
+                      value={firstKey.profile || 'DCS'}
+                      onChange={(e) => handleKeyUpdate('profile', e.target.value as KeyProfile)}
+                    >
+                      {PROFILES.map(profile => (
+                        <option key={profile} value={profile}>{profile}</option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+          </>)}
+
+          {sectionMatches('keyType', 'key type stepped center stepped homing nub scoop bar ghost key decal unpopulated plate skip') && (<>
+          {/* Key Type Properties */}
+          {!isRowLabel && !isLED && !isEncoder && (
+          <div className="property-section" data-tour="properties-key-type">
+            <div className="section-header" onClick={() => toggleSection('keyType')}>
+              {isSectionOpen('keyType') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Key Type</span>
+            </div>
+            {isSectionOpen('keyType') && firstKey && (
+              <div className="section-content">
+                <div className="property-row checkbox-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={firstKey.stepped || false}
+                      onChange={(e) => handleKeyUpdate('stepped', e.target.checked)}
+                    />
+                    Stepped
+                  </label>
+                </div>
+                <div className="property-row checkbox-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={firstKey.steppedCenter || false}
+                      onChange={(e) => handleKeyUpdate('steppedCenter', e.target.checked)}
+                    />
+                    Center Stepped
+                  </label>
+                </div>
+                <div className="property-row">
+                  <label>Homing Nub</label>
+                  <select 
+                    value={(() => {
+                      if (!firstKey.nub) return 'none';
+                      const frontLegend = firstKey.frontLegends?.[1]?.toLowerCase();
+                      if (frontLegend === 'bar') return 'bar';
+                      if (frontLegend === 'scoop') return 'scoop';
+                      return 'none';
+                    })()}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      const updates = selectedKeysList.map(key => {
+                        if (value === 'none') {
+                          // Clear center front legend
+                          const newFrontLegends = [...(key.frontLegends || ['', '', ''])];
+                          newFrontLegends[1] = '';
+                          return {
+                            id: key.id,
+                            changes: { nub: false, frontLegends: newFrontLegends }
+                          };
+                        } else {
+                          // Set center front legend based on selection
+                          const newFrontLegends = [...(key.frontLegends || ['', '', ''])];
+                          newFrontLegends[1] = value === 'scoop' ? 'Scoop' : 'Bar';
+                          return {
+                            id: key.id,
+                            changes: { nub: true, frontLegends: newFrontLegends }
+                          };
+                        }
+                      });
+                      updateKeys(updates);
+                      saveToHistory();
+                    }}
+                  >
+                    <option value="none">None</option>
+                    <option value="scoop">Scoop</option>
+                    <option value="bar">Bar</option>
+                  </select>
+                </div>
+                <div className="property-row checkbox-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={firstKey.ghost || false}
+                      onChange={(e) => handleKeyUpdate('ghost', e.target.checked)}
+                    />
+                    Ghost Key
+                  </label>
+                  <p className="property-field-hint">Unpopulated/optional switch slot; skipped by Plate Generator.</p>
+                </div>
+                <div className="property-row checkbox-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={firstKey.decal || false}
+                      onChange={(e) => handleDecalUpdate(e.target.checked)}
+                    />
+                    Decal
+                  </label>
+                  <p className="property-field-hint">Non-switch label or graphic; skipped by Plate Generator.</p>
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+          </>)}
+
+          {sectionMatches('rowLabel', 'row label shape convex concave') && (<>
+          {/* Row Label Properties - Only shown for row labels */}
+          {isRowLabel && (
+          <div className="property-section">
+            <div className="section-header" onClick={() => toggleSection('rowLabel')}>
+              {isSectionOpen('rowLabel') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              <span>Row Label</span>
+            </div>
+            {isSectionOpen('rowLabel') && firstKey && (
+              <div className="section-content">
+                <div className="property-row">
+                  <label>Shape</label>
+                  <select
+                    value={firstKey.rowLabelShape || ''}
+                    onChange={(e) => handleKeyUpdate('rowLabelShape', e.target.value || undefined)}
+                  >
+                    <option value="">None</option>
+                    <option value="convex">Convex</option>
+                    <option value="concave">Concave</option>
+                  </select>
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+
+          </>)}
+
+          {sectionMatches('keyboard', 'layout info keyboard name author notes metadata') && (
+            <>
+      {/* Keyboard Properties */}
+      <div className="property-section">
+        <div className="section-header" onClick={() => toggleSection('keyboard')}>
+          {isSectionOpen('keyboard') ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          <span>Layout Info</span>
+        </div>
+        {isSectionOpen('keyboard') && (
+          <div className="section-content">
+            <div className="property-row">
+              <label>Name</label>
+              <input
+                type="text"
+                value={keyboard?.meta?.name || ''}
+                onChange={(e) => updateMetadata({ name: e.target.value })}
+                placeholder="Keyboard name"
+              />
+            </div>
+            <div className="property-row">
+              <label>Author</label>
+              <input
+                type="text"
+                value={keyboard?.meta?.author || ''}
+                onChange={(e) => updateMetadata({ author: e.target.value })}
+                placeholder="Author name"
+              />
+            </div>
+            <div className="property-row">
+              <label>Notes</label>
+              <textarea
+                value={keyboard?.meta?.notes || ''}
+                onChange={(e) => updateMetadata({ notes: e.target.value })}
+                placeholder="Additional notes"
+                rows={3}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Vial Labels - Only show when Vial mode is enabled */}
+      {editorSettings.vialMode && (
+        <div className="property-section">
+          <div className="section-header" onClick={() => toggleSection('vialLabels')}>
+            {expandedSections.vialLabels ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            <span>Vial Layout Options</span>
+          </div>
+          {expandedSections.vialLabels && (
+            <div className="section-content">
+              <p className="section-hint" style={{ fontSize: '11px', opacity: 0.7, marginBottom: '8px' }}>
+                Define layout options for Vial export (e.g., Space: Split/Longbar)
+              </p>
+
+              {/* Existing options */}
+              {(keyboard?.meta?.vialLabels || []).map((option, optionIndex) => {
+                const isCheckbox = option.values.length === 0;
+                return (
+                  <div key={optionIndex} className="vial-option-group" style={{
+                    marginBottom: '12px',
+                    padding: '8px',
+                    backgroundColor: 'rgba(0,0,0,0.1)',
+                    borderRadius: '4px'
+                  }}>
+                    <div className="property-row" style={{ marginBottom: isCheckbox ? 0 : '6px' }}>
+                      <label style={{ fontSize: '11px' }}>
+                        Option {optionIndex}
+                        {isCheckbox && <span style={{ opacity: 0.6, marginLeft: '4px' }}>(Checkbox)</span>}
+                      </label>
+                      <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
+                        <input
+                          type="text"
+                          value={option.name}
+                          onChange={(e) => {
+                            const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                            newLabels[optionIndex] = { ...newLabels[optionIndex], name: e.target.value };
+                            updateMetadata({ vialLabels: newLabels });
+                          }}
+                          placeholder="Option name"
+                          style={{ flex: 1 }}
+                        />
+                        {isCheckbox && (
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => {
+                              const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                              newLabels[optionIndex] = { ...newLabels[optionIndex], values: [''] };
+                              updateMetadata({ vialLabels: newLabels });
+                            }}
+                            title="Convert to multi-option"
+                            style={{
+                              padding: '4px 6px',
+                              minWidth: 'auto',
+                              fontSize: '10px'
+                            }}
+                          >
+                            + Values
+                          </button>
+                        )}
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                            newLabels.splice(optionIndex, 1);
+                            updateMetadata({ vialLabels: newLabels });
+                            saveToHistory();
+                          }}
+                          title="Remove option"
+                          style={{
+                            padding: '4px 6px',
+                            minWidth: 'auto',
+                            backgroundColor: 'rgba(255, 100, 100, 0.2)',
+                            color: '#ff6b6b',
+                            border: '1px solid rgba(255, 100, 100, 0.3)'
+                          }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Values for this option - only show for non-checkbox options */}
+                    {!isCheckbox && (
+                      <div style={{ marginLeft: '12px' }}>
+                        <label style={{ fontSize: '10px', opacity: 0.7 }}>Values:</label>
+                        {option.values.map((value, valueIndex) => (
+                          <div key={valueIndex} className="property-row" style={{ marginBottom: '4px' }}>
+                            <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
+                              <input
+                                type="text"
+                                value={value}
+                                onChange={(e) => {
+                                  const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                                  const newValues = [...newLabels[optionIndex].values];
+                                  newValues[valueIndex] = e.target.value;
+                                  newLabels[optionIndex] = { ...newLabels[optionIndex], values: newValues };
+                                  updateMetadata({ vialLabels: newLabels });
+                                }}
+                                placeholder={`Value ${valueIndex}`}
+                                style={{ flex: 1 }}
+                              />
+                              <button
+                                className="btn btn-sm"
+                                onClick={() => {
+                                  const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                                  const newValues = [...newLabels[optionIndex].values];
+                                  newValues.splice(valueIndex, 1);
+                                  newLabels[optionIndex] = { ...newLabels[optionIndex], values: newValues };
+                                  updateMetadata({ vialLabels: newLabels });
+                                  saveToHistory();
+                                }}
+                                title="Remove value"
+                                style={{
+                                  padding: '2px 4px',
+                                  minWidth: 'auto',
+                                  backgroundColor: 'rgba(255, 100, 100, 0.15)',
+                                  color: '#ff6b6b',
+                                  border: '1px solid rgba(255, 100, 100, 0.2)'
+                                }}
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                            const newValues = [...newLabels[optionIndex].values, ''];
+                            newLabels[optionIndex] = { ...newLabels[optionIndex], values: newValues };
+                            updateMetadata({ vialLabels: newLabels });
+                          }}
+                          style={{ marginTop: '4px', fontSize: '11px' }}
+                        >
+                          <Plus size={12} /> Add Value
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Add new option button */}
+              <button
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  const newLabels = [...(keyboard?.meta?.vialLabels || [])];
+                  newLabels.push({ name: '', values: [''] });
+                  updateMetadata({ vialLabels: newLabels });
+                }}
+                style={{ width: '100%' }}
+              >
+                <Plus size={14} /> Add Layout Option
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+            </>
+          )}
         </>
       )}
+
       
       {showCharPicker && (
         <CharacterPicker

@@ -12,9 +12,9 @@ test.describe('plate generator and photo import @readonly', () => {
     expect(requestedUrls.some((u) => u.includes('plateBuilder'))).toBe(false);
     expect(requestedUrls.some((u) => u.includes('opencv'))).toBe(false);
 
-    // Open Plate Generator from File menu
-    await page.locator('.menu-bar .menu-item', { hasText: 'File' }).click();
-    await page.getByTestId('file-menu-plate-btn').click();
+    // Open Plate Generator from Tools menu
+    await page.locator('.menu-bar .menu-item', { hasText: 'Tools' }).click();
+    await page.getByTestId('tools-menu-plate-btn').click();
 
     const modal = page.getByTestId('plate-generator-modal');
     await expect(modal).toBeVisible();
@@ -93,8 +93,8 @@ test.describe('plate generator and photo import @readonly', () => {
     expect(requestedUrls.some((u) => u.includes('opencv'))).toBe(false);
 
     // Open Photo Import (Experimental) from File menu
-    await page.locator('.menu-bar .menu-item', { hasText: 'File' }).click();
-    await page.getByTestId('file-menu-photo-import-btn').click();
+    await page.locator('.menu-bar .menu-item', { hasText: 'Tools' }).click();
+    await page.getByTestId('tools-menu-photo-import-btn').click();
 
     const modal = page.getByTestId('photo-import-modal');
     await expect(modal).toBeVisible();

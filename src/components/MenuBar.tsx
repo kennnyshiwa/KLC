@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useKeyboardStore } from '../store/keyboardStoreOptimized';
 import { useAuth } from '../contexts/AuthContext';
 import { parseKLE } from '../utils/kleParser';
@@ -17,11 +17,16 @@ import { exportToVialString } from '../utils/vialExporter';
 import { importFromVialString } from '../utils/vialImporter';
 import { initializeFonts } from '../utils/fontManager';
 import { saveAs } from 'file-saver';
-import { resetAllHints, startTour } from './tour/tourStorage';
+import { dispatchEditorAction, resetAllHints, startTour } from './tour/tourStorage';
+import { findKeyTemplate } from '../constants/keyTemplates';
+import { addTemplateToStore } from './AddKeyMenu';
+import { duplicateKey } from '../utils/keyUtils';
+import { formatShortcutKeys } from '../utils/shortcuts';
 
 const MenuBar: React.FC = () => {
   const navigate = useNavigate();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
   const [showRawDataModal, setShowRawDataModal] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSaveAsModal, setShowSaveAsModal] = useState(false);
@@ -39,6 +44,12 @@ const MenuBar: React.FC = () => {
   const currentLayoutId = useKeyboardStore((state) => state.currentLayoutId);
   const setCurrentLayoutId = useKeyboardStore((state) => state.setCurrentLayoutId);
   const selectAll = useKeyboardStore((state) => state.selectAll);
+  const selectedKeys = useKeyboardStore((state) => state.selectedKeys);
+  const copyKeys = useKeyboardStore((state) => state.copyKeys);
+  const pasteKeys = useKeyboardStore((state) => state.pasteKeys);
+  const deleteKeys = useKeyboardStore((state) => state.deleteKeys);
+  const addKey = useKeyboardStore((state) => state.addKey);
+  const updateEditorSettings = useKeyboardStore((state) => state.updateEditorSettings);
   const editorSettings = useKeyboardStore((state) => state.editorSettings);
   
   const { user } = useAuth();
@@ -51,7 +62,7 @@ const MenuBar: React.FC = () => {
       else if (action === 'open-plate') setShowPlateModal(true);
       else if (action === 'open-photo-import') setShowPhotoImportModal(true);
       else if (action === 'open-raw-data') setShowRawDataModal(true);
-      else if (action === 'open-presets') setActiveMenu('presets');
+      else if (action === 'open-presets') { setActiveMenu('file'); setActiveSubmenu('presets'); }
     };
     window.addEventListener('klc:editor-action', handler);
     return () => window.removeEventListener('klc:editor-action', handler);
@@ -62,6 +73,7 @@ const MenuBar: React.FC = () => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setActiveMenu(null);
+        setActiveSubmenu(null);
       }
     };
 
@@ -267,193 +279,366 @@ const MenuBar: React.FC = () => {
     input.click();
   };
 
+  const closeMenus = () => {
+    setActiveMenu(null);
+    setActiveSubmenu(null);
+  };
+
+  const toggleMenu = (name: string) => {
+    if (activeMenu === name) {
+      closeMenus();
+    } else {
+      setActiveMenu(name);
+      setActiveSubmenu(null);
+    }
+  };
+
+  const handleDuplicateSelected = () => {
+    const list = Array.from(selectedKeys)
+      .map((id) => keyboard.keys.find((k) => k.id === id))
+      .filter((k): k is NonNullable<typeof k> => Boolean(k));
+    if (list.length === 0) return;
+    const bottomKey = keyboard.keys.reduce((prev, curr) =>
+      prev.y + prev.height > curr.y + curr.height ? prev : curr
+    );
+    const topSel = list.reduce((prev, curr) => (prev.y < curr.y ? prev : curr));
+    const yOffset = bottomKey.y + bottomKey.height - topSel.y;
+    list.forEach((key) => addKey(duplicateKey(key, { x: 0, y: yOffset })));
+    saveToHistory();
+    closeMenus();
+  };
+
+  const handleQuickInsert = (templateName: string) => {
+    const t = findKeyTemplate(templateName);
+    if (t) addTemplateToStore(t, 1);
+    closeMenus();
+  };
+
   return (
     <>
       <div className="menu-bar" ref={menuRef}>
-      <div className="menu-item" data-tour="file-menu" onClick={() => setActiveMenu(activeMenu === 'file' ? null : 'file')}>
-        <span>File</span>
-        <ChevronDown size={14} />
-        {activeMenu === 'file' && (
-          <div className="menu-dropdown">
-            <button className="menu-dropdown-item" onClick={() => { handleNew(); }}>
-              New
-            </button>
-            {user && (
-              <>
-                <div className="menu-dropdown-separator" />
-                <button className="menu-dropdown-item" onClick={() => { setShowSaveModal(true); setActiveMenu(null); }}>
-                  Save...
-                </button>
-                <button className="menu-dropdown-item" onClick={() => { setShowSaveAsModal(true); setActiveMenu(null); }}>
-                  Save As...
-                </button>
-              </>
-            )}
-            <div className="menu-dropdown-separator" />
-            <button className="menu-dropdown-item" onClick={() => { handleImportOriginalKLE(); }}>
-              Import from KLE
-            </button>
-            <button className="menu-dropdown-item" onClick={() => { handleExportOriginalKLE(); }}>
-              Export to KLE
-            </button>
-            <button className="menu-dropdown-item" onClick={() => { handleImportVial(); }}>
-              Import from Vial
-            </button>
-            <button className="menu-dropdown-item" onClick={() => { handleExportVial(); }}>
-              Export to Vial
-            </button>
-            <div className="menu-divider" />
-            <button className="menu-dropdown-item" onClick={() => { handleImportJSON(); }}>
-              Import KLC
-            </button>
-            <button className="menu-dropdown-item" onClick={() => { handleExportJSON(); }}>
-              Export KLC
-            </button>
-            <div className="menu-divider" />
-            <button className="menu-dropdown-item" data-testid="file-menu-plate-btn" onClick={() => { setShowPlateModal(true); setActiveMenu(null); }}>
-              Generate Plate (SVG / DXF)...
-            </button>
-            <button className="menu-dropdown-item" data-testid="file-menu-photo-import-btn" onClick={() => { setShowPhotoImportModal(true); setActiveMenu(null); }}>
-              Import from Photo (Experimental)...
-            </button>
-            {user && (
-              <>
-                <div className="menu-divider" />
-                <button className="menu-dropdown-item" onClick={() => { navigate('/import-gists'); setActiveMenu(null); }}>
-                  Import from KLE Gists
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="menu-item" data-tour="presets-menu" onClick={() => setActiveMenu(activeMenu === 'presets' ? null : 'presets')}>
-        <span>Presets</span>
-        <ChevronDown size={14} />
-        {activeMenu === 'presets' && (
-          <div className="menu-dropdown">
-            {Object.keys(presetLayouts).map((presetName) => (
-              <button
-                key={presetName}
-                className="menu-dropdown-item"
-                onClick={() => handlePresetSelect(presetName)}
-              >
-                {presetName}
+        {/* FILE */}
+        <div className="menu-item" data-tour="file-menu" onClick={() => toggleMenu('file')}>
+          <span>File</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'file' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button className="menu-dropdown-item" onClick={() => { handleNew(); closeMenus(); }}>
+                New
               </button>
-            ))}
-          </div>
-        )}
+              {user && (
+                <>
+                  <div className="menu-dropdown-separator" />
+                  <button className="menu-dropdown-item" onClick={() => { setShowSaveModal(true); closeMenus(); }}>
+                    Save...
+                  </button>
+                  <button className="menu-dropdown-item" onClick={() => { setShowSaveAsModal(true); closeMenus(); }}>
+                    Save As...
+                  </button>
+                </>
+              )}
+              <div className="menu-dropdown-separator" />
+
+              {/* Presets submenu */}
+              <div
+                className="menu-submenu-wrapper"
+                data-tour="presets-menu"
+                onMouseEnter={() => setActiveSubmenu('presets')}
+              >
+                <button
+                  type="button"
+                  className="menu-dropdown-item menu-submenu-trigger"
+                  data-testid="file-presets-submenu"
+                  onClick={() => setActiveSubmenu(activeSubmenu === 'presets' ? null : 'presets')}
+                >
+                  <span>Presets</span>
+                  <ChevronRight size={13} />
+                </button>
+                {activeSubmenu === 'presets' && (
+                  <div className="menu-submenu" data-testid="file-presets-list">
+                    {Object.keys(presetLayouts).map((presetName) => (
+                      <button
+                        key={presetName}
+                        className="menu-dropdown-item"
+                        onClick={() => { handlePresetSelect(presetName); closeMenus(); }}
+                      >
+                        {presetName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Import submenu */}
+              <div
+                className="menu-submenu-wrapper"
+                onMouseEnter={() => setActiveSubmenu('import')}
+              >
+                <button
+                  type="button"
+                  className="menu-dropdown-item menu-submenu-trigger"
+                  data-testid="file-import-submenu"
+                  onClick={() => setActiveSubmenu(activeSubmenu === 'import' ? null : 'import')}
+                >
+                  <span>Import</span>
+                  <ChevronRight size={13} />
+                </button>
+                {activeSubmenu === 'import' && (
+                  <div className="menu-submenu">
+                    <button className="menu-dropdown-item" onClick={() => { handleImportOriginalKLE(); closeMenus(); }}>
+                      Import from KLE (.json)
+                    </button>
+                    <button className="menu-dropdown-item" onClick={() => { handleImportVial(); closeMenus(); }}>
+                      Import from Vial (.vil)
+                    </button>
+                    <button className="menu-dropdown-item" onClick={() => { handleImportJSON(); closeMenus(); }}>
+                      Import KLC (.json)
+                    </button>
+                    <div className="menu-dropdown-separator" />
+                    <button
+                      className="menu-dropdown-item"
+                      data-testid="file-menu-photo-import-btn"
+                      onClick={() => { setShowPhotoImportModal(true); closeMenus(); }}
+                    >
+                      Import from Photo (Experimental)...
+                    </button>
+                    {user && (
+                      <button className="menu-dropdown-item" onClick={() => { navigate('/import-gists'); closeMenus(); }}>
+                        Import from KLE Gists
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Export submenu */}
+              <div
+                className="menu-submenu-wrapper"
+                onMouseEnter={() => setActiveSubmenu('export')}
+              >
+                <button
+                  type="button"
+                  className="menu-dropdown-item menu-submenu-trigger"
+                  data-testid="file-export-submenu"
+                  onClick={() => setActiveSubmenu(activeSubmenu === 'export' ? null : 'export')}
+                >
+                  <span>Export</span>
+                  <ChevronRight size={13} />
+                </button>
+                {activeSubmenu === 'export' && (
+                  <div className="menu-submenu">
+                    <button className="menu-dropdown-item" onClick={() => { handleExportOriginalKLE(); closeMenus(); }}>
+                      Export to KLE (.json)
+                    </button>
+                    <button className="menu-dropdown-item" onClick={() => { handleExportVial(); closeMenus(); }}>
+                      Export to Vial (.vil)
+                    </button>
+                    <button className="menu-dropdown-item" onClick={() => { handleExportJSON(); closeMenus(); }}>
+                      Export KLC (.json)
+                    </button>
+                    <div className="menu-dropdown-separator" />
+                    <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('export-png'); closeMenus(); }}>
+                      Export as PNG
+                    </button>
+                    <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('export-svg'); closeMenus(); }}>
+                      Export as SVG
+                    </button>
+                    <button
+                      className="menu-dropdown-item"
+                      data-testid="file-menu-plate-btn"
+                      onClick={() => { setShowPlateModal(true); closeMenus(); }}
+                    >
+                      Generate Plate (SVG / DXF)...
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* EDIT */}
+        <div className="menu-item" onClick={() => toggleMenu('edit')}>
+          <span>Edit</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'edit' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button className="menu-dropdown-item" onClick={() => { undo(); closeMenus(); }}>
+                Undo <span className="menu-shortcut">{formatShortcutKeys('Mod+Z')}</span>
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { redo(); closeMenus(); }}>
+                Redo <span className="menu-shortcut">{formatShortcutKeys('Mod+Y')}</span>
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={() => { copyKeys(Array.from(selectedKeys)); closeMenus(); }}>
+                Copy <span className="menu-shortcut">{formatShortcutKeys('Mod+C')}</span>
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { pasteKeys(); closeMenus(); }}>
+                Paste <span className="menu-shortcut">{formatShortcutKeys('Mod+V')}</span>
+              </button>
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={handleDuplicateSelected}>
+                Duplicate <span className="menu-shortcut">{formatShortcutKeys('Mod+D')}</span>
+              </button>
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={() => { deleteKeys(Array.from(selectedKeys)); saveToHistory(); closeMenus(); }}>
+                Delete <span className="menu-shortcut">Del</span>
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => { selectAll(); closeMenus(); }}>
+                Select All <span className="menu-shortcut">{formatShortcutKeys('Mod+A')}</span>
+              </button>
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={() => { clearSelection(); closeMenus(); }}>
+                Clear Selection <span className="menu-shortcut">Esc</span>
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={() => { dispatchEditorAction('open-mirror'); closeMenus(); }}>
+                Mirror Selected Keys...
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* INSERT */}
+        <div className="menu-item" onClick={() => toggleMenu('insert')}>
+          <span>Insert</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'insert' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('1u')}>1u Key</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('2u')}>2u Key</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('6.25u Space')}>6.25u Spacebar</button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('ISO Enter')}>ISO Enter</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('Stepped Caps')}>Stepped Caps Lock</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('Big Ass Enter')}>Big Ass Enter</button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('19mm Encoder')}>19mm Rotary Encoder</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('3mm LED')}>3mm LED Indicator</button>
+              <button className="menu-dropdown-item" onClick={() => handleQuickInsert('R1 Label')}>Row Label (R1)</button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => { closeMenus(); dispatchEditorAction('open-add-key'); }}>
+                Browse All 40 Templates...
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* VIEW */}
+        <div className="menu-item" onClick={() => toggleMenu('view')}>
+          <span>View</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'view' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button className="menu-dropdown-item" onClick={() => { setShowRawDataModal(true); closeMenus(); }}>
+                Raw Data Editor
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { navigate('/public-layouts'); closeMenus(); }}>
+                Browse Public Layouts
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => { updateEditorSettings({ snapToGrid: !editorSettings.snapToGrid }); closeMenus(); }}>
+                Snap to Grid {editorSettings.snapToGrid ? '✓' : ''}
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { updateEditorSettings({ showStabilizerPositions: !editorSettings.showStabilizerPositions }); closeMenus(); }}>
+                Show Stabilizers {editorSettings.showStabilizerPositions ? '✓' : ''}
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('zoom-in'); closeMenus(); }}>
+                Zoom In <span className="menu-shortcut">+</span>
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('zoom-out'); closeMenus(); }}>
+                Zoom Out <span className="menu-shortcut">-</span>
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('zoom-fit'); closeMenus(); }}>
+                Fit to Window <span className="menu-shortcut">0</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* TOOLS */}
+        <div className="menu-item" data-tour="tools-menu" onClick={() => toggleMenu('tools')}>
+          <span>Tools</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'tools' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button
+                className="menu-dropdown-item"
+                data-testid="tools-menu-plate-btn"
+                onClick={() => { setShowPlateModal(true); closeMenus(); }}
+              >
+                Generate Plate (SVG / DXF)...
+              </button>
+              <button
+                className="menu-dropdown-item"
+                data-testid="tools-menu-photo-import-btn"
+                onClick={() => { setShowPhotoImportModal(true); closeMenus(); }}
+              >
+                Import from Photo (Experimental)...
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button className="menu-dropdown-item" onClick={() => { setShowRawDataModal(true); closeMenus(); }}>
+                Raw Data Editor
+              </button>
+              <button className="menu-dropdown-item" disabled={selectedKeys.size === 0} onClick={() => { dispatchEditorAction('open-mirror'); closeMenus(); }}>
+                Mirror Selected Keys...
+              </button>
+              <button className="menu-dropdown-item" onClick={() => { dispatchEditorAction('open-bottom-row'); closeMenus(); }}>
+                Bottom Row Variants...
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* HELP */}
+        <div className="menu-item" data-tour="help-menu" onClick={() => toggleMenu('help')}>
+          <span>Help</span>
+          <ChevronDown size={14} />
+          {activeMenu === 'help' && (
+            <div className="menu-dropdown" onClick={(e) => e.stopPropagation()}>
+              <button
+                className="menu-dropdown-item"
+                data-testid="help-take-tour-btn"
+                onClick={() => { closeMenus(); startTour('main'); }}
+              >
+                Take the Tour
+              </button>
+              <button
+                className="menu-dropdown-item"
+                data-testid="help-shortcuts-btn"
+                onClick={() => { setShowShortcutsModal(true); closeMenus(); }}
+              >
+                Keyboard Shortcuts <span className="menu-shortcut">?</span>
+              </button>
+              <div className="menu-dropdown-separator" />
+              <button
+                className="menu-dropdown-item"
+                data-testid="help-reset-hints-btn"
+                onClick={() => { resetAllHints(); closeMenus(); }}
+              >
+                Reset Tips &amp; Hints
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="menu-item" onClick={() => setActiveMenu(activeMenu === 'edit' ? null : 'edit')}>
-        <span>Edit</span>
-        <ChevronDown size={14} />
-        {activeMenu === 'edit' && (
-          <div className="menu-dropdown">
-            <button className="menu-dropdown-item" onClick={() => { undo(); setActiveMenu(null); }}>
-              Undo <span style={{float: 'right', opacity: 0.6}}>Ctrl+Z</span>
-            </button>
-            <button className="menu-dropdown-item" onClick={() => { redo(); setActiveMenu(null); }}>
-              Redo <span style={{float: 'right', opacity: 0.6}}>Ctrl+Y</span>
-            </button>
-            <div className="menu-dropdown-separator" />
-            <button className="menu-dropdown-item" onClick={() => { selectAll(); setActiveMenu(null); }}>
-              Select All <span style={{float: 'right', opacity: 0.6}}>Ctrl+A</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <RawDataModal isOpen={showRawDataModal} onClose={() => setShowRawDataModal(false)} />
 
-      <div className="menu-item" onClick={() => setActiveMenu(activeMenu === 'view' ? null : 'view')}>
-        <span>View</span>
-        <ChevronDown size={14} />
-        {activeMenu === 'view' && (
-          <div className="menu-dropdown">
-            <button className="menu-dropdown-item" onClick={() => { setShowRawDataModal(true); setActiveMenu(null); }}>
-              Raw Data Editor
-            </button>
-            <div className="menu-dropdown-separator" />
-            <button className="menu-dropdown-item" onClick={() => { navigate('/public-layouts'); setActiveMenu(null); }}>
-              Browse Public Layouts
-            </button>
-            <div className="menu-dropdown-separator" />
-            <button className="menu-dropdown-item" onClick={() => {/* TODO: Zoom In */}}>
-              Zoom In
-            </button>
-            <button className="menu-dropdown-item" onClick={() => {/* TODO: Zoom Out */}}>
-              Zoom Out
-            </button>
-            <button className="menu-dropdown-item" onClick={() => {/* TODO: Fit to Window */}}>
-              Fit to Window
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="menu-item" data-tour="help-menu" onClick={() => setActiveMenu(activeMenu === 'help' ? null : 'help')}>
-        <span>Help</span>
-        <ChevronDown size={14} />
-        {activeMenu === 'help' && (
-          <div className="menu-dropdown">
-            <button
-              className="menu-dropdown-item"
-              data-testid="help-take-tour-btn"
-              onClick={() => {
-                setActiveMenu(null);
-                startTour('main');
-              }}
-            >
-              Take the Tour
-            </button>
-            <button
-              className="menu-dropdown-item"
-              data-testid="help-shortcuts-btn"
-              onClick={() => {
-                setShowShortcutsModal(true);
-                setActiveMenu(null);
-              }}
-            >
-              Keyboard Shortcuts <span style={{ float: 'right', opacity: 0.6 }}>?</span>
-            </button>
-            <div className="menu-dropdown-separator" />
-            <button
-              className="menu-dropdown-item"
-              data-testid="help-reset-hints-btn"
-              onClick={() => {
-                resetAllHints();
-                setActiveMenu(null);
-              }}
-            >
-              Reset Tips & Hints
-            </button>
-          </div>
-        )}
-      </div>
-      </div>
-      
-      <RawDataModal 
-        isOpen={showRawDataModal} 
-        onClose={() => setShowRawDataModal(false)} 
-      />
-      
       {showSaveModal && (
-        <SaveLayoutModal 
+        <SaveLayoutModal
           onClose={() => setShowSaveModal(false)}
-          layoutId={(() => {
-            return currentLayoutId || undefined;
-          })()}
+          layoutId={currentLayoutId || undefined}
         />
       )}
-      
+
       {showSaveAsModal && (
-        <SaveLayoutModal 
+        <SaveLayoutModal
           onClose={() => setShowSaveAsModal(false)}
-          layoutId={undefined} // Force save as new layout
+          layoutId={undefined}
           isSaveAs={true}
         />
       )}
-      
+
       <KeyboardShortcutsModal
         isOpen={showShortcutsModal}
         onClose={() => setShowShortcutsModal(false)}

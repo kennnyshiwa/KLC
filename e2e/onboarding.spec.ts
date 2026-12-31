@@ -70,9 +70,10 @@ test.describe('onboarding, hints and shortcuts @readonly', () => {
   test('? opens keyboard shortcuts, empty layout shows quick-start hints, and Help resets hints', async ({ page }) => {
     await openEditor(page);
 
-    // Presets list puts standard layouts first, not Icon Test
-    await page.locator('.menu-bar .menu-item', { hasText: 'Presets' }).click();
-    const firstPreset = (await page.locator('.menu-dropdown .menu-dropdown-item').first().innerText()).trim();
+    // File -> Presets submenu puts standard layouts first, not Icon Test
+    await page.locator('.menu-bar .menu-item', { hasText: 'File' }).click();
+    await page.getByTestId('file-presets-submenu').click();
+    const firstPreset = (await page.getByTestId('file-presets-list').locator('.menu-dropdown-item').first().innerText()).trim();
     expect(firstPreset).not.toBe('Icon Test');
     await page.locator('.app-header h1').click();
 
@@ -120,5 +121,52 @@ test.describe('onboarding, hints and shortcuts @readonly', () => {
     expect((cardBox?.x ?? 0) + (cardBox?.width ?? 0)).toBeLessThanOrEqual(390);
     await tour.getByRole('button', { name: 'Skip', exact: true }).click();
     await expect(tour).toHaveCount(0);
+  });
+  test('properties search, regrouping, Change Shape, Add Key search, toolbar Modes, and menus work', async ({ page }) => {
+    await openEditor(page);
+    await newLayout(page);
+
+    // Add Key search with synonym ("bae") finds Big Ass Enter and inserts it
+    await page.locator('.toolbar').getByRole('button', { name: 'Add Key' }).click();
+    await page.getByTestId('add-key-search').fill('bae');
+    await expect(page.getByTestId('add-key-dropdown')).toContainText('Big Ass Enter');
+    await page.getByTestId('add-key-search').fill('1u');
+    await page.locator('.add-key-menu-item', { hasText: /^1u$/ }).click();
+    await expect.poll(async () => (await storedKeys(page)).length).toBe(1);
+
+    // Select the key: Legends section appears before Layout Info
+    await page.getByRole('button', { name: 'Select All' }).click();
+    const sectionOrder = await page.locator('.properties-panel .section-header span').allInnerTexts();
+    expect(sectionOrder[0]).toBe('Legends');
+    expect(sectionOrder.indexOf('Size & Shape')).toBeLessThan(sectionOrder.indexOf('Layout Info'));
+
+    // Properties search filters to Key Type on "ghost"
+    await page.getByTestId('properties-search').fill('ghost');
+    await expect(page.locator('.properties-panel')).toContainText('Ghost Key');
+    await expect(page.locator('.properties-panel .section-header span', { hasText: /^Legends$/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear property search' }).click();
+
+    // Change Shape converts 1u key into ISO Enter (width 1.25, height 2, x2 -0.25)
+    await page.getByTestId('change-shape-select').selectOption('ISO Enter');
+    await expect.poll(async () => {
+      const [k] = await storedKeys(page);
+      return k && { width: k.width, height: k.height };
+    }).toEqual({ width: 1.25, height: 2 });
+
+    // Toolbar renamed Touch -> Touching / Enclosed and grouped KRK/Rows/Size/Vial under Modes
+    const selModeBtn = page.getByRole('button', { name: /Selection box mode: Touching/i });
+    await expect(selModeBtn).toBeVisible();
+    await selModeBtn.click();
+    await expect(page.getByRole('button', { name: /Selection box mode: Enclosed/i })).toBeVisible();
+
+    await page.getByTestId('toolbar-modes-btn').click();
+    await expect(page.getByTestId('toolbar-modes-menu')).toContainText('KRK Mode');
+    await expect(page.getByTestId('toolbar-modes-menu')).toContainText('Vial Matrix Mode');
+    await page.locator('.app-header h1').click();
+
+    // Insert menu quick-adds an encoder
+    await page.locator('.menu-bar .menu-item', { hasText: 'Insert' }).click();
+    await page.locator('.menu-dropdown-item', { hasText: '19mm Rotary Encoder' }).click();
+    await expect.poll(async () => (await storedKeys(page)).length).toBe(2);
   });
 });
