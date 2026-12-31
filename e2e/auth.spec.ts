@@ -38,8 +38,12 @@ test.describe('logged in @write', () => {
 
     await newLayout(page);
     await addAndEditKey(page, 'SAVED');
-    // Layout-level property: the keyboard name (the save dialog pre-fills from it).
-    await page.getByPlaceholder('Keyboard name').fill(layoutName);
+    // Layout-level property: expand Layout Info (collapsed while a key is selected) and set the keyboard name.
+    const kbName = page.getByPlaceholder('Keyboard name');
+    if (!(await kbName.isVisible())) {
+      await page.locator('.properties-panel .section-header', { hasText: 'Layout Info' }).click();
+    }
+    await kbName.fill(layoutName);
     await expect(page.locator('.app-header .header-info')).toHaveText(layoutName);
 
     await fileMenu(page, 'Save...');
