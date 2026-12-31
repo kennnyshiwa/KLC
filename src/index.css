@@ -5300,3 +5300,23 @@ html.dark-mode body {
   background: #3a3a3a;
   color: #fff;
 }
+
+.checkbox-row.checkbox-row-described {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.checkbox-row-described > label {
+  line-height: 1.4;
+}
+
+.checkbox-row-described > label > input[type="checkbox"] {
+  flex-shrink: 0;
+}
+
+.checkbox-row-described > .property-field-hint {
+  margin: 0 0 0 calc(13px + 0.5rem);
+  overflow-wrap: break-word;
+}

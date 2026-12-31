@@ -104,3 +104,66 @@ test('dark mode properties panel and zoom controls stay consistently dark @reado
   await expect(zoom).toHaveCSS('border-top-color', 'rgb(68, 68, 68)');
   await expect(zoom).toHaveCSS('color', 'rgb(224, 224, 224)');
 });
+
+for (const dark of [false, true]) {
+  for (const mobile of [false, true]) {
+    test('Key Type descriptions sit below checkbox labels (' + (dark ? 'dark' : 'light') + ', ' + (mobile ? 'phone' : 'desktop') + ') @readonly', async ({ page }) => {
+      await page.addInitScript((d) => localStorage.setItem('darkMode', String(d)), dark);
+      if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+      await openEditor(page);
+      const canvas = await page.locator('.canvas-container canvas').first().boundingBox();
+      await page.mouse.click((canvas?.x ?? 0) + 50, (canvas?.y ?? 0) + 50);
+      if (mobile) await page.getByRole('tab', { name: 'Key Properties' }).click();
+
+      const section = page.locator('[data-tour="properties-key-type"]');
+      for (const name of ['Ghost Key', 'Decal']) {
+        const checkbox = section.getByRole('checkbox', { name, exact: true });
+        const label = section.locator('label').filter({ has: page.getByRole('checkbox', { name, exact: true }) });
+        await label.scrollIntoViewIfNeeded();
+        const row = section.locator('.checkbox-row').filter({ has: page.getByRole('checkbox', { name, exact: true }) });
+        const hint = row.locator('.property-field-hint');
+        await expect(hint).toBeVisible();
+        await expect(checkbox).toHaveAccessibleDescription(/skipped by Plate Generator/);
+
+        const lb = (await label.boundingBox())!;
+        const hb = (await hint.boundingBox())!;
+        const rb = (await row.boundingBox())!;
+        expect(hb.y).toBeGreaterThanOrEqual(lb.y + lb.height - 1);
+        expect(hb.x).toBeGreaterThan(lb.x);
+        expect(hb.x + hb.width).toBeLessThanOrEqual(rb.x + rb.width + 1);
+        expect(hb.y + hb.height).toBeLessThanOrEqual(rb.y + rb.height + 1);
+
+        await label.click();
+        await expect(checkbox).toBeChecked();
+        await label.click();
+        await expect(checkbox).not.toBeChecked();
+      }
+    });
+  }
+}
+
+for (const dark of [false, true]) {
+  test('properties panel search placeholders fit (' + (dark ? 'dark' : 'light') + ') @readonly', async ({ page }) => {
+    await page.addInitScript((d) => localStorage.setItem('darkMode', String(d)), dark);
+    await openEditor(page);
+    const canvas = await page.locator('.canvas-container canvas').first().boundingBox();
+    await page.mouse.click((canvas?.x ?? 0) + 50, (canvas?.y ?? 0) + 50);
+    for (const mobile of [false, true]) {
+      await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1366, height: 820 });
+      if (mobile) await page.getByRole('tab', { name: 'Key Properties' }).click();
+      const inputs = page.locator('.properties-panel .properties-search-input, .properties-panel .color-picker-search input');
+      await expect(inputs).toHaveCount(3);
+      const clipped = await inputs.evaluateAll((els) => els.flatMap((el) => {
+        const input = el as HTMLInputElement;
+        const style = getComputedStyle(input);
+        const placeholder = getComputedStyle(input, '::placeholder');
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.font = placeholder.fontSize + ' ' + placeholder.fontFamily;
+        const width = ctx.measureText(input.placeholder).width;
+        const available = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return width > available ? [input.placeholder] : [];
+      }));
+      expect(clipped).toEqual([]);
+    }
+  });
+}

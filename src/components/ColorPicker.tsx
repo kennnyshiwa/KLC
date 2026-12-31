@@ -138,7 +138,9 @@ const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange }) => {
           <Search size={16} className="search-icon" />
           <input
             type="text"
-            placeholder="Search color codes or hex values..."
+            placeholder="Search colors..."
+            title="Search color codes or hex values..."
+            aria-label="Search color codes or hex values"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"

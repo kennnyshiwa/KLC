@@ -588,7 +588,8 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
         <input
           type="text"
           className="properties-search-input"
-          placeholder="Search properties (ISO, nub, ghost, font...)"
+          placeholder="Search properties..."
+          title="Search properties (ISO, nub, ghost, font...)"
           aria-label="Search properties"
           data-testid="properties-search"
           value={propertySearch}
@@ -1799,27 +1800,29 @@ const PropertiesPanel: React.FC<PropertiesPanelProps> = ({ isCollapsed = false, 
                     <option value="bar">Bar</option>
                   </select>
                 </div>
-                <div className="property-row checkbox-row">
+                <div className="property-row checkbox-row checkbox-row-described">
                   <label>
                     <input
                       type="checkbox"
                       checked={firstKey.ghost || false}
+                      aria-describedby="ghost-key-description"
                       onChange={(e) => handleKeyUpdate('ghost', e.target.checked)}
                     />
                     Ghost Key
                   </label>
-                  <p className="property-field-hint">Unpopulated/optional switch slot; skipped by Plate Generator.</p>
+                  <p id="ghost-key-description" className="property-field-hint">Unpopulated/optional switch slot; skipped by Plate Generator.</p>
                 </div>
-                <div className="property-row checkbox-row">
+                <div className="property-row checkbox-row checkbox-row-described">
                   <label>
                     <input
                       type="checkbox"
                       checked={firstKey.decal || false}
+                      aria-describedby="decal-key-description"
                       onChange={(e) => handleDecalUpdate(e.target.checked)}
                     />
                     Decal
                   </label>
-                  <p className="property-field-hint">Non-switch label or graphic; skipped by Plate Generator.</p>
+                  <p id="decal-key-description" className="property-field-hint">Non-switch label or graphic; skipped by Plate Generator.</p>
                 </div>
               </div>
             )}
