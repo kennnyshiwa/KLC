@@ -167,3 +167,90 @@ for (const dark of [false, true]) {
     }
   });
 }
+
+for (const dark of [false, true]) {
+  for (const mobile of [false, true]) {
+    test('search icons stay inside aligned search controls (' + (dark ? 'dark' : 'light') + ', ' + (mobile ? 'phone' : 'desktop') + ') @readonly', async ({ page }) => {
+      await page.addInitScript((d) => localStorage.setItem('darkMode', String(d)), dark);
+      await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1366, height: 820 });
+      await openEditor(page);
+      const canvas = await page.locator('.canvas-container canvas').first().boundingBox();
+      await page.mouse.click((canvas?.x ?? 0) + 50, (canvas?.y ?? 0) + 50);
+      if (mobile) await page.getByRole('tab', { name: 'Key Properties' }).click();
+
+      async function check(control: Locator, integratedContainer = false) {
+        await expect(control).toBeVisible();
+        await control.scrollIntoViewIfNeeded();
+        const result = await control.evaluate((el, integrated) => {
+          const icon = el.querySelector('svg')!;
+          const input = el.querySelector('input');
+          const box = integrated || !input ? el : input;
+          const b = box.getBoundingClientRect();
+          const i = icon.getBoundingClientRect();
+          const s = getComputedStyle(box);
+          const contentStart = integrated && input
+            ? input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft)
+            : !input
+              ? el.querySelector('span')!.getBoundingClientRect().left
+              : b.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+          return {
+            icon: { left: i.left - b.left, right: b.right - i.right, top: i.top - b.top, bottom: b.bottom - i.bottom },
+            centerOffset: Math.abs((i.top + i.bottom) / 2 - (b.top + b.bottom) / 2),
+            gap: contentStart - i.right,
+            withinViewport: b.left >= -1 && b.right <= window.innerWidth + 1,
+            background: s.backgroundColor,
+            border: s.borderTopColor,
+            radius: s.borderRadius,
+          };
+        }, integratedContainer);
+        expect(result.icon.left).toBeGreaterThanOrEqual(4);
+        expect(result.icon.right).toBeGreaterThanOrEqual(4);
+        expect(result.icon.top).toBeGreaterThanOrEqual(1);
+        expect(result.icon.bottom).toBeGreaterThanOrEqual(1);
+        expect(result.centerOffset).toBeLessThanOrEqual(1.5);
+        expect(result.gap).toBeGreaterThanOrEqual(2);
+        expect(result.withinViewport).toBe(true);
+        return result;
+      }
+
+      const properties = page.locator('.properties-search-box');
+      const reference = await check(properties);
+      const colors = page.locator('.color-picker-search');
+      await expect(colors).toHaveCount(2);
+      for (let i = 0; i < 2; i++) {
+        const color = colors.nth(i);
+        const actual = await check(color);
+        expect(actual.background).toBe(reference.background);
+        expect(actual.border).toBe(reference.border);
+        expect(actual.radius).toBe(reference.radius);
+        await expect(color.locator('.search-input-wrapper')).toHaveCount(0);
+        await expect(color).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(color).toHaveCSS('box-shadow', 'none');
+        await expect(color).toHaveCSS('padding', '0px');
+        const cb = (await color.boundingBox())!;
+        const ib = (await color.locator('input').boundingBox())!;
+        expect(Math.abs(cb.width - ib.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(cb.height - ib.height)).toBeLessThanOrEqual(1);
+      }
+
+      const colorSearch = colors.first().getByRole('textbox', { name: 'Search color codes or hex values' });
+      const colorGroups = colors.first().locator('xpath=..').locator('.swatch-header');
+      const initialGroups = await colorGroups.count();
+      await colorSearch.fill('zzzzzz-no-color');
+      await expect(colorGroups).toHaveCount(0);
+      await colorSearch.fill('');
+      await expect(colorGroups).toHaveCount(initialGroups);
+
+      await check(page.getByTestId('menubar-palette-btn'), true);
+
+      if (mobile) await page.getByRole('tab', { name: 'Canvas' }).click();
+      await page.getByRole('button', { name: 'Add Key', exact: true }).click();
+      const add = page.locator('.add-key-search-row');
+      await check(add);
+      await page.getByTestId('add-key-search').fill('bae');
+      await expect(page.getByTestId('add-key-search')).toHaveValue('bae');
+      await page.getByTestId('menubar-palette-btn').click();
+      await check(page.locator('.klc-palette-header'), true);
+    });
+  }
+}

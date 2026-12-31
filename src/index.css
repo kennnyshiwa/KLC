@@ -1033,7 +1033,10 @@ body {
 }
 
 .color-picker-search {
-  margin-bottom: 0.75rem;
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
 }
 
 .search-input-wrapper {
@@ -5121,15 +5124,6 @@ html.dark-mode body {
   border-color: #444;
 }
 
-.dark-mode .properties-panel .color-picker-search .search-input-wrapper {
-  border-color: #444;
-  background: #2a2a2a;
-}
-
-.dark-mode .properties-panel .search-icon {
-  color: #a3a3a3;
-}
-
 .dark-mode .properties-panel .swatch-header {
   background: #2a2a2a;
   color: #e0e0e0;
@@ -5319,4 +5313,83 @@ html.dark-mode body {
 .checkbox-row-described > .property-field-hint {
   margin: 0 0 0 calc(13px + 0.5rem);
   overflow-wrap: break-word;
+}
+
+.properties-search-icon,
+.add-key-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.add-key-search-icon {
+  left: 17px;
+}
+
+.color-picker-search input.properties-search-input,
+.add-key-search-row input.add-key-search-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px 6px 28px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #1f2937;
+  font-size: 0.82rem;
+  box-shadow: none;
+}
+
+.color-picker-search input.properties-search-input:focus,
+.add-key-search-row input.add-key-search-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.dark-mode .properties-panel .color-picker-search input.properties-search-input,
+.dark-mode .color-picker-search input.properties-search-input,
+.dark-mode .add-key-search-row input.add-key-search-input {
+  background: #1a1a1a;
+  color: #e0e0e0;
+  border-color: #444;
+  caret-color: #e0e0e0;
+  color-scheme: dark;
+}
+
+.dark-mode .properties-panel .color-picker-search input.properties-search-input:focus,
+.dark-mode .color-picker-search input.properties-search-input:focus,
+.dark-mode .add-key-search-row input.add-key-search-input:focus {
+  background: #1a1a1a;
+  border-color: #777 !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.menubar-palette-btn {
+  flex-shrink: 0;
+}
+
+.menubar-palette-btn svg {
+  flex-shrink: 0;
+  display: block;
+}
+
+.klc-palette-input {
+  min-width: 0;
+}
+
+.klc-palette-input::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
