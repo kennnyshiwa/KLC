@@ -4912,3 +4912,117 @@ html.dark-mode body {
   background: #1f2937;
   color: #60a5fa;
 }
+
+/* Neutral dark theme for search controls */
+.dark-mode .menubar-palette-btn {
+  background: #1a1a1a;
+  border-color: #444;
+  color: #e0e0e0;
+}
+
+.dark-mode .menubar-palette-btn:hover {
+  background: #333;
+  border-color: #555;
+  color: #fff;
+}
+
+.dark-mode .menubar-palette-btn kbd {
+  background: #2a2a2a;
+  border-color: #444;
+  color: #b0b0b0;
+}
+
+.dark-mode .menubar-palette-btn:focus-visible {
+  outline: none;
+  border-color: #777;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.dark-mode input.properties-search-input,
+.dark-mode input.add-key-search-input,
+.dark-mode input.klc-palette-input,
+.dark-mode .property-row select#change-shape-select {
+  background: #1a1a1a;
+  color: #e0e0e0;
+  border-color: #444;
+  accent-color: #aaa;
+  caret-color: #e0e0e0;
+  color-scheme: dark;
+}
+
+.dark-mode input.properties-search-input:focus,
+.dark-mode input.add-key-search-input:focus,
+.dark-mode .property-row select#change-shape-select:focus {
+  background: #1a1a1a;
+  border-color: #777;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+
+.dark-mode .properties-search-input::placeholder,
+.dark-mode .add-key-search-input::placeholder,
+.dark-mode .klc-palette-input::placeholder {
+  color: rgb(117, 117, 117);
+  opacity: 1;
+}
+
+.dark-mode .add-key-search-row {
+  background: #2a2a2a;
+  border-color: #444;
+}
+
+.dark-mode .properties-search-icon,
+.dark-mode .properties-search-clear,
+.dark-mode .add-key-search-icon,
+.dark-mode .klc-palette-search-icon,
+.dark-mode .klc-palette-close,
+.dark-mode .klc-palette-item-sub,
+.dark-mode .klc-palette-empty,
+.dark-mode .klc-palette-footer {
+  color: #a3a3a3;
+}
+
+.dark-mode .klc-palette-box {
+  background: #2a2a2a;
+  color: #e0e0e0;
+  border-color: #444;
+}
+
+.dark-mode .klc-palette-header,
+.dark-mode .klc-palette-footer {
+  background: #1a1a1a;
+  border-color: #444;
+}
+
+.dark-mode input.klc-palette-input,
+.dark-mode input.klc-palette-input:focus {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.dark-mode .klc-palette-header:focus-within {
+  border-color: #777;
+}
+
+.dark-mode .klc-palette-item {
+  color: #e0e0e0;
+}
+
+.dark-mode .klc-palette-item.active,
+.dark-mode .klc-palette-item:hover {
+  background: #3a3a3a;
+  color: #fff;
+}
+
+.dark-mode .klc-palette-group-pill {
+  background: #1a1a1a;
+  border-color: #444;
+  color: #b0b0b0;
+}
+
+.dark-mode #change-shape-select option,
+.dark-mode #change-shape-select optgroup {
+  background-color: #1a1a1a;
+  color: #e0e0e0;
+}
